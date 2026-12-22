@@ -30,6 +30,14 @@
 - A checkout keeps no credentials (`persist-credentials: false`).
 - No `pull_request_target` workflow checks out or runs the pull request's code.
 
+## Agent config
+- The repository's Claude Code settings bypass no permission prompt and allow no bare `Bash` or
+  `*`: each allowed command is named.
+- A hook or an MCP server runs a package pinned to an exact version, and never a script piped
+  from the network into a shell.
+- No key or token sits in clear in the settings, `.mcp.json`, `CLAUDE.md`, `AGENTS.md` or an
+  agent file; it comes from the environment.
+
 ## Releases (when the project ships an image or a package)
 - The image is scanned; images and packages are signed; an SBOM is published with them.
 - A public repository runs the OpenSSF Scorecard.

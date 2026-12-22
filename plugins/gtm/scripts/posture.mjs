@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Posture: reads a repository's CI/CD posture and prints each gap as `<id> <where>`, never a
 // workflow's content or a secret. It reads the workflow files (.github/workflows,
-// .forgejo/workflows) and the repository's own files, and, when the remote is GitHub and `gh`
+// .forgejo/workflows), the repository's own files and its agent config (Claude Code settings,
+// hooks, `.mcp.json`, agent files), and, when the remote is GitHub and `gh`
 // answers, the rules on each long-lived branch, through read-only `gh api` calls. It writes
 // nothing. Gaps are findings, not failures: exit 0; a usage error exits 2. No dependencies.
 //
@@ -107,6 +108,36 @@ if (image && !/trivy image|trivy-action|grype|docker scout/.test(all)) gap('imag
 if ((image || pkg) && !/cosign|attest-build-provenance|sigstore/.test(all)) gap('release.no-signature')
 if ((image || pkg) && !/syft|sbom/i.test(all)) gap('release.no-sbom')
 const secretTool = has(/gitleaks|trufflehog/)
+
+// The agent config the repository carries (Claude Code settings, hooks, MCP servers, agent
+// files): a permission wider than any work needs, remote code run unpinned, a secret in clear.
+// The personal settings.local.json is the user's, not the repository's: left out.
+const agentFiles = ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', 'AGENTS.md']
+try { for (const n of readdirSync(join(repo, '.claude/agents')).sort()) if (n.endsWith('.md')) agentFiles.push(`.claude/agents/${n}`) } catch {}
+const SECRET = /\b(sk-ant-[\w-]{20,}|sk-[A-Za-z0-9]{32,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,})/
+const RUNNER = /\b(?:npx|bunx|uvx|pnpm dlx|yarn dlx)((?:\s+-[-\w=]+)*)\s+(\S+)/g
+const PIPE = /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/
+// A package is pinned by an exact version after its name: `pkg@1.2.3`, `@scope/pkg@1.2.3`, `pkg==1.2`.
+const fetched = (cmd) => PIPE.test(cmd) || [...cmd.matchAll(RUNNER)].some((m) => !/.@\d|==\d/.test(m[2]))
+const strings = (v, key) => (typeof v === 'string' ? (key === 'command' ? [v] : []) : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => strings(x, Array.isArray(v) ? key : k)) : [])
+const WIDE = new Set(['*', 'Bash', 'Bash(*)', 'Bash(*:*)', 'Bash(:*)'])
+for (const f of agentFiles) {
+  const p = join(repo, f)
+  let text
+  try { if (!lstatSync(p).isFile()) continue; text = readFileSync(p, 'utf8') } catch { continue }
+  if (SECRET.test(text)) gap('agent.secret', f)
+  if (!f.endsWith('.json')) continue
+  let o
+  try { o = JSON.parse(text) } catch { gap('agent.unknown', f); continue }
+  if (!o || typeof o !== 'object') { gap('agent.unknown', f); continue }
+  if (f === '.mcp.json') {
+    for (const [name, s] of Object.entries(o.mcpServers || {})) if (s && fetched([s.command, ...(Array.isArray(s.args) ? s.args : [])].join(' '))) gap('agent.unpinned', `${f} ${name}`)
+    continue
+  }
+  if (o.permissions?.defaultMode === 'bypassPermissions') gap('agent.bypass', f)
+  if (Array.isArray(o.permissions?.allow) && o.permissions.allow.some((a) => WIDE.has(String(a).trim()))) gap('agent.wide-allow', f)
+  if (strings(o.hooks).some(fetched)) gap('agent.unpinned', `${f} hooks`)
+}
 
 // The branch rules, through the owner's own `gh`, read-only; any failure reads as unknown.
 const ghText = (path, ...more) => {

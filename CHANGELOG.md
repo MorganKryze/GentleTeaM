@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The posture reading covers the agent config a repository carries: Claude Code settings that
+  bypass permission prompts or allow any command (`agent.bypass`, `agent.wide-allow`), a hook or
+  an MCP server that runs an unpinned package or a script piped from the network
+  (`agent.unpinned`), and a key in clear in the settings, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`
+  or an agent file (`agent.secret`, never printed). The pipeline guideline says what to aim for.
+
 ## [0.29.1] - 2026-11-23
 
 ### Fixed
