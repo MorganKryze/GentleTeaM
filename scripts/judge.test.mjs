@@ -143,6 +143,24 @@ for (const [what, reply, kind] of [
 }
 check('ask: an unanswered finding stops the rest, the answered kept', await ask([F0, F1], opts(service(answer(0.1), { status: 500 }))), { p: { f0: 0.1 }, tokens: 600, unavailable: 'status' })
 
+// The input tokens counted only as a whole number from 0 up; anything else counts 0.
+for (const [what, t] of [['1.5', 1.5], ['-1', -1], ['a string', '600'], ['past the safe range', 2 ** 53]]) {
+  check(`ask: input tokens ${what} count 0`, await ask([F0], opts(service(answer(0.1, { usage: { input_tokens: t } })))), { p: { f0: 0.1 }, tokens: 0 })
+}
+
+// The whole run ends within 90 s: past it, no request and no wait, and what was answered is kept.
+{
+  let t = 0
+  const clock = { now: () => t, wait: async (ms) => { t += ms } }
+  const s = service(answer(0.1), answer(0.2))
+  const timed = { ...opts(s), ...clock, fetch: async (...a) => { t += 91000; return s.fetch(...a) } }
+  check('ask: past 90 s the next finding is not asked', [await ask([F0, F1], timed), s.sent.length], [{ p: { f0: 0.1 }, tokens: 600, unavailable: 'timeout' }, 1])
+  t = 0
+  const r = service({ status: 429, retryAfter: '10' }, answer(0.2))
+  const late = { ...opts(r), ...clock, fetch: async (...a) => { t += 85000; return r.fetch(...a) } }
+  check('ask: a wait that would end past 90 s is not waited', [await ask([F0], late), r.sent.length, t], [{ p: {}, tokens: 0, unavailable: 'timeout' }, 1, 85000])
+}
+
 // Where the key may come from: one user-level file, owner-only, one line of the allowed shape,
 // outside any repository. Only the condition is said, never the content.
 const cfg = join(dir, 'config')
@@ -174,6 +192,8 @@ check('key: a link to a valid file', readKey(link, () => false), { key: KEY })
 const folder = join(dir, 'folder.key')
 mkdirSync(folder)
 check('key: a folder', readKey(folder, () => false), { off: 'key not a file' })
+if (process.getuid?.() !== 0) check('key: owner-only but unreadable', keyed(KEY, 0o200), { off: 'key unreadable' })
+keyed(`${KEY}\n`)
 
 // Which projects: those listed, one absolute path a line, in the user's own file beside the key.
 const list = projectsFile({ CLAUDE_CONFIG_DIR: cfg })

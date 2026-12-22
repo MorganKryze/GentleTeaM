@@ -2,8 +2,9 @@
 // Asks the external judge, once per review finding, whether fixing it changes what a user of the
 // software gets, and prints one JSON line of probabilities for the task workflow, which alone
 // compares them with its threshold. It asks only for a project the user listed in a file of their
-// own, beside the key; no repository file can turn it on. `--check` says whether it is on, offline. The findings come hex-encoded in one argument, so whoever runs
-// this reads none of their words. The key comes from one user-level file and leaves only in the
+// own, beside the key; no repository file can turn it on. `--check` says whether it is on,
+// offline. The findings come hex-encoded in one argument, so whoever runs this reads none of their
+// words. The key comes from one user-level file and leaves only in the
 // Authorization header of a request to the one fixed host; it is never printed. A failure prints
 // `unavailable` with what was answered before it; the workflow lowers nothing else. No deps.
 import { readFileSync, realpathSync, statSync } from 'node:fs'
@@ -19,6 +20,8 @@ const MAX_HEX = 65536
 const TIMEOUT = 5000
 const ATTEMPTS = 3
 const MAX_WAIT = 10
+// The whole run ends within 90 s plus one request, so it stays inside the 120 s Bash step.
+const DEADLINE = 90000
 const KEY = /^[A-Za-z0-9._-]{20,200}\n?$/
 const ID = /^f[0-9]$/
 const FIELDS = 'category,file,id,severity,summary'
@@ -135,8 +138,9 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 
 // One question about one finding: its probability and input tokens, or why it went unanswered.
 // Only 429 and 529 are asked again; an error's body is never read.
-async function once(body, key, fetch, wait) {
+async function once(body, key, fetch, wait, left) {
   for (let attempt = 1; ; attempt++) {
+    if (left() <= 0) return { unavailable: 'timeout' }
     let r
     try {
       r = await fetch(HOST, {
@@ -154,6 +158,7 @@ async function once(body, key, fetch, wait) {
       const given = r.headers?.get?.('retry-after')
       const s = given == null || given === '' ? attempt : Number(given)
       if (!Number.isFinite(s) || s < 0 || s > MAX_WAIT) return { unavailable: 'rate' }
+      if (s * 1000 >= left()) return { unavailable: 'timeout' }
       await wait(s * 1000)
       continue
     }
@@ -174,12 +179,14 @@ async function once(body, key, fetch, wait) {
 }
 
 // Each finding asked alone, as the measure did; the first unanswered one stops the rest.
-export async function ask(list, { key, fetch = globalThis.fetch, wait = pause, home = homedir() } = {}) {
+export async function ask(list, { key, fetch = globalThis.fetch, wait = pause, home = homedir(), now = Date.now } = {}) {
+  const end = now() + DEADLINE
+  const left = () => end - now()
   const p = {}
   let tokens = 0
   for (const f of list) {
     const finding = { severity: f.severity, category: f.category, file: mask(f.file, home), summary: mask(f.summary, home) }
-    const got = await once(JSON.stringify({ model: MODEL, state: { finding }, questions: QUESTIONS }), key, fetch, wait)
+    const got = await once(JSON.stringify({ model: MODEL, state: { finding }, questions: QUESTIONS }), key, fetch, wait, left)
     if (got.unavailable) return { p, tokens, unavailable: got.unavailable }
     p[f.id] = got.noul
     tokens += got.tokens
