@@ -9,8 +9,8 @@
 // node posture.mjs [--json] [--branches <glob>,...] <repo>
 // --branches adds long-lived branch patterns (`dev`, `release/*`) to the default branch.
 // What `gh` cannot read is `rules.unknown` or `secrets.unknown`: check it by hand.
-import { readdirSync, readFileSync, lstatSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, readFileSync, lstatSync, statSync, realpathSync, existsSync } from 'node:fs'
+import { join, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 
 const argv = process.argv.slice(2)
@@ -109,39 +109,85 @@ if ((image || pkg) && !/cosign|attest-build-provenance|sigstore/.test(all)) gap(
 if ((image || pkg) && !/syft|sbom/i.test(all)) gap('release.no-sbom')
 const secretTool = has(/gitleaks|trufflehog/)
 
-// The agent config the repository carries (Claude Code settings, hooks, MCP servers, agent
-// files): a permission wider than any work needs, remote code run unpinned, a secret in clear.
-// The personal settings.local.json is the user's, not the repository's: left out.
-const agentFiles = ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', 'AGENTS.md']
-try { for (const n of readdirSync(join(repo, '.claude/agents')).sort()) if (n.endsWith('.md')) agentFiles.push(`.claude/agents/${n}`) } catch {}
-const SECRET = /\b(sk-ant-[\w-]{20,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|sk-[A-Za-z0-9]{32,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,})/
-const RUNNER = /\b(?:npx|bunx|uvx|pnpm dlx|yarn dlx)((?:\s+-[-\w=]+)*)\s+(\S+)/g
-const PIPE = /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:\S*\/)?(?:ba|z|da|k)?sh\b|[$<]\(\s*(?:\S*\/)?(?:curl|wget)\b/
+// The agent config the repository carries (Claude Code settings, hooks, the status line, MCP
+// servers, agent files): a permission wider than any work needs, remote code run unpinned, a key
+// in clear. Heuristics: they catch the common shapes, not every one. The personal
+// settings.local.json is the user's, not the repository's: left out. A file name is the
+// repository's text: printed only in a plain shape, else by its rank. A file that cannot be read
+// (outside the repository through a link, not a regular file, over 1 MiB, unparseable) is
+// `agent.unknown`, never read as clean.
+const AGENT_MAX = 1 << 20
+const CMD_MAX = 4096
+const plain = (s) => /^[\w.-]{1,64}$/.test(s) && !SECRET.test(s)
+const top = (() => { try { return realpathSync(repo) } catch { return null } })()
+const agentFiles = ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', 'AGENTS.md'].map((f) => [f, f])
+const walk = (rel, depth) => {
+  let names = []
+  try { names = readdirSync(join(repo, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)) } catch { return }
+  for (const d of names) {
+    const r = `${rel}/${d.name}`
+    if (d.isDirectory() && depth < 3) walk(r, depth + 1)
+    else if (d.name.endsWith('.md')) agentFiles.push([r, r.split('/').every((s) => s === '.claude' || s === 'agents' || plain(s)) ? r : `.claude/agents #${agentFiles.length - 3}`])
+  }
+}
+const SECRET = /(?<![A-Za-z0-9])(?:sk-ant-[\w-]{20,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|sk-or-v1-[0-9a-f]{32,}|sk-[A-Za-z0-9]{32,}|sk_live_[0-9A-Za-z]{24,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,}|AIza[\w-]{35}|hf_[A-Za-z]{30,}|npm_[A-Za-z0-9]{36})/
+walk('.claude/agents', 0)
+const SHELL = /\|\s*(?:sudo(?:\s+-\S+)*\s+)?(?:env\s+)?(?:\S*\/)?(?:ba|z|da|k)?sh\b|[$<]\(\s*(?:\S*\/)?(?:curl|wget)\b/
+const RUN = /\b(?:npx|bunx|uvx|pipx run|npm exec|pnpm dlx|yarn dlx)\s/g
 // A package is pinned by an exact version after its name: `pkg@1.2.3`, `@scope/pkg@1.2.3`,
 // `pkg==1.2.3`; a range, a tag or a partial version is not.
 const PINNED = /^(?:@[\w.-]+\/)?[\w.-]+(?:@|==)\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/
-const fetched = (cmd) => PIPE.test(cmd) || [...cmd.matchAll(RUNNER)].some((m) => !PINNED.test(m[2].replace(/^["']|["']$/g, '')))
-const strings = (v, key) => (typeof v === 'string' ? (key === 'command' ? [v] : []) : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => strings(x, Array.isArray(v) ? key : k)) : [])
+const VALUED = new Set(['--python', '--with', '--registry', '--node-options', '--cache', '--spec'])
+const unpinnedRun = (cmd, at) => {
+  const t = cmd.slice(at).split(/\s+/).filter(Boolean)
+  let pkg = null
+  for (let i = 0; i < t.length; i++) {
+    const [flag, value] = t[i].split(/=(.*)/s)
+    if (!flag.startsWith('-')) return !PINNED.test((pkg ?? t[i]).replace(/^["']|["']$/g, ''))
+    if (flag === '--no-install' || flag === '--offline') return false
+    if (flag === '-p' || flag === '--package' || flag === '--from') pkg = value ?? t[++i] ?? ''
+    else if (VALUED.has(flag) && value === undefined) i++
+  }
+  return true
+}
+// Past CMD_MAX a command is not read: it counts as remote code run unpinned.
+const fetched = (cmd) => cmd.length > CMD_MAX || (/\b(?:curl|wget)\b/.test(cmd) && SHELL.test(cmd)) || [...cmd.matchAll(RUN)].some((m) => unpinnedRun(cmd, m.index + m[0].length))
+// Nesting deep enough to overflow the stack throws, and the file reads as unknown.
+const strings = (v, key) => {
+  if (typeof v === 'string') return key === 'command' ? [v] : []
+  if (!v || typeof v !== 'object') return []
+  return Object.entries(v).flatMap(([k, x]) => strings(x, Array.isArray(v) ? key : k))
+}
 const WIDE = new Set(['*', 'Bash', 'Bash(*)', 'Bash(*:*)', 'Bash(:*)'])
-for (const f of agentFiles) {
+for (const [f, shown] of agentFiles) {
   const p = join(repo, f)
   let text
-  try { if (!lstatSync(p).isFile()) continue; text = readFileSync(p, 'utf8') } catch { continue }
-  if (SECRET.test(text)) gap('agent.secret', f)
+  try {
+    lstatSync(p)
+  } catch { continue }
+  try {
+    const real = realpathSync(p)
+    if (!top || !real.startsWith(top + sep) || !statSync(real).isFile() || statSync(real).size > AGENT_MAX) throw new Error('unread')
+    text = readFileSync(real, 'utf8')
+  } catch { gap('agent.unknown', shown); continue }
+  if (SECRET.test(text)) gap('agent.secret', shown)
   if (!f.endsWith('.json')) continue
-  let o
-  try { o = JSON.parse(text) } catch { gap('agent.unknown', f); continue }
-  if (!o || typeof o !== 'object') { gap('agent.unknown', f); continue }
-  if (f === '.mcp.json') {
-    // A server's name is the repository's text: printed only in a plain shape, else by its rank.
-    Object.entries(o.mcpServers || {}).forEach(([name, s], i) => {
-      if (s && fetched([s.command, ...(Array.isArray(s.args) ? s.args : [])].join(' '))) gap('agent.unpinned', `${f} ${/^[\w.-]{1,64}$/.test(name) && !SECRET.test(name) ? name : `server #${i + 1}`}`)
-    })
-    continue
-  }
-  if (o.permissions?.defaultMode === 'bypassPermissions') gap('agent.bypass', f)
-  if (Array.isArray(o.permissions?.allow) && o.permissions.allow.some((a) => WIDE.has(String(a).trim()))) gap('agent.wide-allow', f)
-  if (strings(o.hooks).some(fetched)) gap('agent.unpinned', `${f} hooks`)
+  try {
+    const o = JSON.parse(text)
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('shape')
+    if (f === '.mcp.json') {
+      Object.entries(o.mcpServers || {}).forEach(([name, s], i) => {
+        const cmd = s && typeof s === 'object' ? [s.command, ...(Array.isArray(s.args) ? s.args : [])].filter((x) => typeof x === 'string').join(' ') : ''
+        if (fetched(cmd)) gap('agent.unpinned', `${shown} ${plain(name) ? name : `server #${i + 1}`}`)
+      })
+      continue
+    }
+    const allow = Array.isArray(o.permissions?.allow) ? o.permissions.allow : []
+    if (o.permissions?.defaultMode === 'bypassPermissions') gap('agent.bypass', shown)
+    if (allow.some((a) => typeof a === 'string' && WIDE.has(a.trim()))) gap('agent.wide-allow', shown)
+    if (strings(o.hooks).some(fetched)) gap('agent.unpinned', `${shown} hooks`)
+    if (typeof o.statusLine?.command === 'string' && fetched(o.statusLine.command)) gap('agent.unpinned', `${shown} statusLine`)
+  } catch { gap('agent.unknown', shown) }
 }
 
 // The branch rules, through the owner's own `gh`, read-only; any failure reads as unknown.
