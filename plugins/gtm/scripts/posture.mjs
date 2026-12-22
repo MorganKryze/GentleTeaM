@@ -121,15 +121,18 @@ const CMD_MAX = 4096
 const plain = (s) => /^[\w.-]{1,64}$/.test(s) && !SECRET.test(s)
 const top = (() => { try { return realpathSync(repo) } catch { return null } })()
 const agentFiles = ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', 'AGENTS.md'].map((f) => [f, f])
+// A folder past three levels, a link, or a folder that cannot be listed is pushed as is: the loop
+// below reads it as unknown.
 const walk = (rel, depth) => {
   let names = []
-  try { names = readdirSync(join(repo, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)) } catch { return }
+  try { names = readdirSync(join(repo, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)) } catch (e) { if (e?.code !== 'ENOENT') push(rel); return }
   for (const d of names) {
     const r = `${rel}/${d.name}`
-    if (d.isDirectory() && depth < 3) walk(r, depth + 1)
-    else if (d.name.endsWith('.md')) agentFiles.push([r, r.split('/').every((s) => s === '.claude' || s === 'agents' || plain(s)) ? r : `.claude/agents #${agentFiles.length - 3}`])
+    if (d.isDirectory()) depth < 3 ? walk(r, depth + 1) : push(r)
+    else if (d.isSymbolicLink() || d.name.endsWith('.md')) push(r)
   }
 }
+const push = (r) => agentFiles.push([r, r.split('/').every((s) => s === '.claude' || s === 'agents' || plain(s)) ? r : `.claude/agents #${agentFiles.length - 3}`])
 const SECRET = /(?<![A-Za-z0-9])(?:sk-ant-[\w-]{20,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|sk-or-v1-[0-9a-f]{32,}|sk-[A-Za-z0-9]{32,}|sk_live_[0-9A-Za-z]{24,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,}|AIza[\w-]{35}|hf_[A-Za-z]{30,}|npm_[A-Za-z0-9]{36})/
 walk('.claude/agents', 0)
 const SHELL = /\|\s*(?:sudo(?:\s+-\S+)*\s+)?(?:env\s+)?(?:\S*\/)?(?:ba|z|da|k)?sh\b|[$<]\(\s*(?:\S*\/)?(?:curl|wget)\b/
@@ -137,15 +140,25 @@ const RUN = /\b(?:npx|bunx|uvx|pipx run|npm exec|pnpm dlx|yarn dlx)\s/g
 // A package is pinned by an exact version after its name: `pkg@1.2.3`, `@scope/pkg@1.2.3`,
 // `pkg==1.2.3`; a range, a tag or a partial version is not.
 const PINNED = /^(?:@[\w.-]+\/)?[\w.-]+(?:@|==)\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/
-const VALUED = new Set(['--python', '--with', '--registry', '--node-options', '--cache', '--spec'])
+// Every package a runner installs is checked: the one named by `-p`, `--package` or `--from` (the
+// word after them is then the command), each `--with` or `--spec`, else the first word.
+const VALUED = new Set(['--python', '--registry', '--node-options', '--cache'])
+const unq = (v) => v.replace(/^["']|["']$/g, '')
 const unpinnedRun = (cmd, at) => {
   const t = cmd.slice(at).split(/\s+/).filter(Boolean)
-  let pkg = null
+  const pkgs = []
+  let named = false
   for (let i = 0; i < t.length; i++) {
     const [flag, value] = t[i].split(/=(.*)/s)
-    if (!flag.startsWith('-')) return !PINNED.test((pkg ?? t[i]).replace(/^["']|["']$/g, ''))
-    if (flag === '--no-install' || flag === '--offline') return false
-    if (flag === '-p' || flag === '--package' || flag === '--from') pkg = value ?? t[++i] ?? ''
+    if (!flag.startsWith('-')) {
+      if (!named) pkgs.push(t[i])
+      return !pkgs.length || pkgs.some((p) => !PINNED.test(unq(p)))
+    }
+    const val = () => value ?? t[++i] ?? ''
+    if ((flag === '--no-install' || flag === '--offline') && (value === undefined || value === 'true')) return false
+    if (flag === '--with-requirements' || flag === '--with-editable') return true
+    if (flag === '-p' || flag === '--package' || flag === '--from') { pkgs.push(val()); named = true }
+    else if (flag === '--with' || flag === '--spec') pkgs.push(...val().split(','))
     else if (VALUED.has(flag) && value === undefined) i++
   }
   return true

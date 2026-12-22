@@ -173,6 +173,25 @@ try {
     eq(`agent unpinned: ${what}`, agentRun(mcp(args, command)), ['agent.unpinned .mcp.json s'])
   }
   for (const [what, args] of [['--no-install', ['--no-install', 'prettier']], ['--package=', ['-y', '--package=pkg@1.2.3', 'pkg']], ['-p', ['-p', 'pkg@1.2.3', 'pkg']]]) eq(`agent pinned: npx ${what}`, agentRun(mcp(args)), [])
+  for (const [what, args, command] of [
+    ['--with unpinned', ['--with', 'evil', 'tool==1.0.0'], 'uvx'], ['--with= one of two unpinned', ['--with=a==1.0.0,b', 'tool==1.0.0'], 'uvx'],
+    ['--with-requirements', ['--with-requirements=r.txt', 'tool==1.0.0'], 'uvx'], ['--no-install=false', ['--no-install=false', 'pkg'], 'npx'],
+    ['two --package, one unpinned', ['-p', 'a@1.0.0', '--package', 'b', 'a'], 'npx'],
+  ]) eq(`agent unpinned: ${what}`, agentRun(mcp(args, command)), ['agent.unpinned .mcp.json s'])
+  eq('agent pinned: --with pinned', agentRun(mcp(['--with', 'a==1.0.0,b==2.0.0', 'tool==1.0.0'], 'uvx')), [])
+  eq('agent: a folder past three levels is unknown', agentRun({ '.claude/agents/a/b/c/d/x.md': 'x\n' }), ['agent.unknown .claude/agents/a/b/c/d'])
+  {
+    const r = make('agent-dirlink', { ...base, 'elsewhere/x.md': `${keys.aws}\n` }, routes)
+    mkdirSync(join(r.repo, '.claude/agents'), { recursive: true })
+    symlinkSync('../../elsewhere', join(r.repo, '.claude/agents/linked'))
+    eq('agent: a linked folder of agents is unknown', ids(run(r, '--json')), ['agent.unknown .claude/agents/linked'])
+    if (process.getuid?.() !== 0) {
+      const u = make('agent-unlisted', { ...base, '.claude/agents/x.md': 'x\n' }, routes)
+      chmodSync(join(u.repo, '.claude/agents'), 0)
+      eq('agent: a folder that cannot be listed is unknown', ids(run(u, '--json')), ['agent.unknown .claude/agents'])
+      chmodSync(join(u.repo, '.claude/agents'), 0o755)
+    }
+  }
   eq('agent pinned: uvx --python', agentRun(mcp(['--python', '3.12', 'tool==1.0.0'], 'uvx')), [])
   eq('agent unpinned: --package unpinned', agentRun(mcp(['--package=pkg', 'pkg@1.2.3'])), ['agent.unpinned .mcp.json s'])
   eq('agent unpinned: the status line', agentRun(settings({ statusLine: { type: 'command', command: 'npx -y ccstatusline@latest' } })), ['agent.unpinned .claude/settings.json statusLine'])
