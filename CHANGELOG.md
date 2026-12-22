@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The external judge ends its run within 90 seconds plus one request, so a slow service under
+  rate limiting no longer outlasts the review step that runs it; past that, the findings left keep
+  their round. Its token count, its unreadable key file and its header comment get the tests and
+  the width they lacked.
+
 ## [0.29.1] - 2026-11-23
 
 ### Fixed
