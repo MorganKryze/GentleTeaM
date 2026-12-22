@@ -132,8 +132,8 @@ A method a role applies every time, listed in its file; it adds a lens and never
 
 ### Posture reading {#posture-reading}
 At most every 30 days, `/gtm:gtm` reads your repository's CI/CD posture: a branch no rule protects,
-a check that blocks nothing, no dependency or secret scan, loose workflows. It shows up to three
-gaps as decisions and changes nothing in your repository.
+a check that blocks nothing, no dependency or secret scan, loose workflows or agent config. It
+shows up to three gaps as decisions and changes nothing in your repository.
 
 ### Project sheet {#project-sheet}
 `sheet.json` in your GTM folder, one page of the project as data for a program of yours, kept

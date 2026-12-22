@@ -5,11 +5,21 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The posture reading covers the agent config a repository carries: Claude Code settings that
+  bypass permission prompts or allow any command (`agent.bypass`, `agent.wide-allow`), a hook, the
+  status line or an MCP server that runs an unpinned package or a script piped from the network
+  (`agent.unpinned`), and a key in clear in the settings, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`
+  or an agent file (`agent.secret`, never printed). What it cannot read safely (a link out of the
+  repository, a file over 1 MiB, unparseable JSON) is `agent.unknown`, never clean. Heuristics:
+  they catch the common shapes, not every one. The pipeline guideline says what to aim for.
+
 ### Fixed
 - The external judge ends its run within 90 seconds plus one request, so a slow service under
   rate limiting no longer outlasts the review step that runs it; past that, the findings left keep
   their round. Its token count, its unreadable key file and its header comment get the tests and
   the width they lacked.
+- The site build's lock moves ws to 8.23.4 (GHSA-37g9-w4hg-h9qr, high).
 
 ## [0.29.1] - 2026-11-23
 

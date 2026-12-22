@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Posture: reads a repository's CI/CD posture and prints each gap as `<id> <where>`, never a
 // workflow's content or a secret. It reads the workflow files (.github/workflows,
-// .forgejo/workflows) and the repository's own files, and, when the remote is GitHub and `gh`
+// .forgejo/workflows), the repository's own files and its agent config (Claude Code settings,
+// hooks, `.mcp.json`, agent files), and, when the remote is GitHub and `gh`
 // answers, the rules on each long-lived branch, through read-only `gh api` calls. It writes
 // nothing. Gaps are findings, not failures: exit 0; a usage error exits 2. No dependencies.
 //
 // node posture.mjs [--json] [--branches <glob>,...] <repo>
 // --branches adds long-lived branch patterns (`dev`, `release/*`) to the default branch.
 // What `gh` cannot read is `rules.unknown` or `secrets.unknown`: check it by hand.
-import { readdirSync, readFileSync, lstatSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, readFileSync, lstatSync, statSync, realpathSync, existsSync } from 'node:fs'
+import { join, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 
 const argv = process.argv.slice(2)
@@ -107,6 +108,118 @@ if (image && !/trivy image|trivy-action|grype|docker scout/.test(all)) gap('imag
 if ((image || pkg) && !/cosign|attest-build-provenance|sigstore/.test(all)) gap('release.no-signature')
 if ((image || pkg) && !/syft|sbom/i.test(all)) gap('release.no-sbom')
 const secretTool = has(/gitleaks|trufflehog/)
+
+// The agent config the repository carries (Claude Code settings, hooks, the status line, MCP
+// servers, agent files): a permission wider than any work needs, remote code run unpinned, a key
+// in clear. Heuristics: they catch the common shapes, not every one. The personal
+// settings.local.json is the user's, not the repository's: left out. A file name is the
+// repository's text: printed only in a plain shape, else by its rank. A file that cannot be read
+// (outside the repository through a link, not a regular file, over 1 MiB, unparseable) is
+// `agent.unknown`, never read as clean.
+const AGENT_MAX = 1 << 20
+const CMD_MAX = 4096
+const plain = (s) => /^[\w.-]{1,64}$/.test(s) && !SECRET.test(s)
+const top = (() => { try { return realpathSync(repo) } catch { return null } })()
+const agentFiles = ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', 'AGENTS.md'].map((f) => [f, f])
+// A folder past three levels, a link, or a folder that cannot be listed is pushed as is: the loop
+// below reads it as unknown. A `.claude/agents` that resolves out of the repository is never
+// listed (its names are not the repository's), nor one past 200 entries.
+const AGENTS_MAX = 200
+const inside = (p) => { try { return !!top && realpathSync(p).startsWith(top + sep) } catch { return false } }
+const walk = (rel, depth) => {
+  let names = []
+  try { names = readdirSync(join(repo, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)) } catch (e) { if (e?.code !== 'ENOENT') push(rel); return }
+  for (const d of names) {
+    const r = `${rel}/${d.name}`
+    if (d.isDirectory()) depth < 3 ? walk(r, depth + 1) : push(r)
+    else if (d.isSymbolicLink() || d.name.endsWith('.md')) push(r)
+  }
+}
+const push = (r) => agentFiles.push([r, r.split('/').every((s) => s === '.claude' || s === 'agents' || plain(s)) ? r : `.claude/agents #${agentFiles.length - 3}`])
+const SECRET = /(?<![A-Za-z0-9])(?:sk-ant-[\w-]{20,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|sk-or-v1-[0-9a-f]{32,}|sk-[A-Za-z0-9]{32,}|sk_live_[0-9A-Za-z]{24,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,}|AIza[\w-]{35}|hf_[A-Za-z]{30,}|npm_[A-Za-z0-9]{36})/
+if (existsSync(join(repo, '.claude/agents'))) {
+  if (inside(join(repo, '.claude/agents'))) walk('.claude/agents', 0)
+  if (!inside(join(repo, '.claude/agents')) || agentFiles.length > 4 + AGENTS_MAX) { agentFiles.length = 4; push('.claude/agents') }
+}
+const SHELL = /\|\s*(?:sudo(?:\s+-\S+)*\s+)?(?:env\s+)?(?:\S*\/)?(?:ba|z|da|k)?sh\b|[$<]\(\s*(?:\S*\/)?(?:curl|wget)\b/
+const RUN = /\b(npx|pnpx|bunx|bun\s+x|uvx|uv\s+tool\s+run|pipx\s+run|npm\s+exec|npm\s+x|pnpm\s+dlx|yarn\s+dlx)\s/g
+// A package is pinned by an exact version after its name: `pkg@1.2.3`, `@scope/pkg@1.2.3`,
+// `pkg==1.2.3`; a range, a tag or a partial version is not.
+const PINNED = /^(?:@[\w.-]+\/)?[\w.-]+(?:@|==)\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/
+// Every package a runner installs is checked: the one a naming flag gives (the word after it is
+// then the command), each `--with`, else the first word. Flags differ by family: for npm-style
+// runners `-p` names the package (also written `-p<pkg>`); for uvx and pipx it is the Python.
+const FLAGS = {
+  js: { named: ['-p', '--package'], with: [], valued: ['--node-options', '--cache', '-c', '--call'], short: ['-p'] },
+  py: { named: ['--from', '--spec'], with: ['--with', '-w'], valued: ['--python', '-p'], short: ['-w', '-p'] },
+}
+// A pinned name from another index or registry is not pinned: any override counts as unpinned.
+const INDEX = new Set(['--registry', '--index', '--index-url', '--default-index', '--extra-index-url', '-i'])
+const unq = (v) => v.replace(/^["']|["']$/g, '')
+const unpinnedRun = (cmd, at, runner) => {
+  const F = FLAGS[/^(uvx|uv\s+tool\s+run|pipx\s+run)$/.test(runner) ? 'py' : 'js']
+  const t = cmd.slice(at).split(/\s+/).filter(Boolean)
+  const pkgs = []
+  let named = false
+  for (let i = 0; i < t.length; i++) {
+    const attached = /^-[a-z][^=]/.test(t[i]) && F.short.includes(t[i].slice(0, 2)) ? [t[i].slice(0, 2), t[i].slice(2)] : null
+    const [flag, value] = attached || t[i].split(/=(.*)/s)
+    if (!flag.startsWith('-')) {
+      if (!named) pkgs.push(t[i])
+      return !pkgs.length || pkgs.some((p) => !PINNED.test(unq(p)))
+    }
+    const val = () => value ?? t[++i] ?? ''
+    if ((flag === '--no-install' || flag === '--offline') && (value === undefined || value === 'true')) return false
+    if (flag === '--with-requirements' || flag === '--with-editable' || INDEX.has(flag)) return true
+    if (F.named.includes(flag)) { pkgs.push(val()); named = true }
+    else if (F.with.includes(flag)) pkgs.push(...val().split(','))
+    else if (F.valued.includes(flag) && value === undefined) i++
+  }
+  return true
+}
+// Past CMD_MAX a command is not read: it counts as remote code run unpinned.
+const fetched = (cmd) => cmd.length > CMD_MAX || (/\b(?:curl|wget)\b/.test(cmd) && SHELL.test(cmd)) || [...cmd.matchAll(RUN)].some((m) => unpinnedRun(cmd, m.index + m[0].length, m[1]))
+// Each command with its string args (the exec form), anywhere under v. Nesting deep enough to
+// overflow the stack throws, and the file reads as unknown.
+const line = (v) => [v.command, ...(Array.isArray(v.args) ? v.args : [])].filter((x) => typeof x === 'string').join(' ')
+const commands = (v) => (!v || typeof v !== 'object' ? [] : [...(typeof v.command === 'string' ? [line(v)] : []), ...Object.values(v).flatMap(commands)])
+// Past 64 KiB of commands in one file, it is not read: unknown.
+const CMDS_MAX = 1 << 16
+const budget = (cmds) => { if (cmds.reduce((n, c) => n + c.length, 0) > CMDS_MAX) throw new Error('too much'); return cmds }
+const WIDE = new Set(['*', 'Bash', 'Bash(*)', 'Bash(*:*)', 'Bash(:*)'])
+for (const [f, shown] of agentFiles) {
+  const p = join(repo, f)
+  let text
+  try {
+    lstatSync(p)
+  } catch { continue }
+  try {
+    const real = realpathSync(p)
+    if (!top || !real.startsWith(top + sep) || !statSync(real).isFile() || statSync(real).size > AGENT_MAX) throw new Error('unread')
+    text = readFileSync(real, 'utf8')
+  } catch { gap('agent.unknown', shown); continue }
+  if (SECRET.test(text)) gap('agent.secret', shown)
+  if (!f.endsWith('.json')) continue
+  try {
+    const o = JSON.parse(text)
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('shape')
+    if (f === '.mcp.json') {
+      const servers = Object.entries(o.mcpServers || {}).map(([name, s]) => [name, s && typeof s === 'object' ? line(s) : ''])
+      budget(servers.map(([, c]) => c))
+      servers.forEach(([name, cmd], i) => {
+        if (fetched(cmd)) gap('agent.unpinned', `${shown} ${plain(name) ? name : `server #${i + 1}`}`)
+      })
+      continue
+    }
+    const allow = Array.isArray(o.permissions?.allow) ? o.permissions.allow : []
+    if (o.permissions?.defaultMode === 'bypassPermissions') gap('agent.bypass', shown)
+    if (allow.some((a) => typeof a === 'string' && WIDE.has(a.trim()))) gap('agent.wide-allow', shown)
+    const hooks = commands(o.hooks), status = o.statusLine && typeof o.statusLine === 'object' && typeof o.statusLine.command === 'string' ? [line(o.statusLine)] : []
+    budget([...hooks, ...status])
+    if (hooks.some(fetched)) gap('agent.unpinned', `${shown} hooks`)
+    if (status.some(fetched)) gap('agent.unpinned', `${shown} statusLine`)
+  } catch { gap('agent.unknown', shown) }
+}
 
 // The branch rules, through the owner's own `gh`, read-only; any failure reads as unknown.
 const ghText = (path, ...more) => {
