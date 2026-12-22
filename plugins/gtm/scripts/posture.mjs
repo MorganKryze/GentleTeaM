@@ -122,7 +122,10 @@ const plain = (s) => /^[\w.-]{1,64}$/.test(s) && !SECRET.test(s)
 const top = (() => { try { return realpathSync(repo) } catch { return null } })()
 const agentFiles = ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', 'AGENTS.md'].map((f) => [f, f])
 // A folder past three levels, a link, or a folder that cannot be listed is pushed as is: the loop
-// below reads it as unknown.
+// below reads it as unknown. A `.claude/agents` that resolves out of the repository is never
+// listed (its names are not the repository's), nor one past 200 entries.
+const AGENTS_MAX = 200
+const inside = (p) => { try { return !!top && realpathSync(p).startsWith(top + sep) } catch { return false } }
 const walk = (rel, depth) => {
   let names = []
   try { names = readdirSync(join(repo, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)) } catch (e) { if (e?.code !== 'ENOENT') push(rel); return }
@@ -134,22 +137,31 @@ const walk = (rel, depth) => {
 }
 const push = (r) => agentFiles.push([r, r.split('/').every((s) => s === '.claude' || s === 'agents' || plain(s)) ? r : `.claude/agents #${agentFiles.length - 3}`])
 const SECRET = /(?<![A-Za-z0-9])(?:sk-ant-[\w-]{20,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|sk-or-v1-[0-9a-f]{32,}|sk-[A-Za-z0-9]{32,}|sk_live_[0-9A-Za-z]{24,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,}|AIza[\w-]{35}|hf_[A-Za-z]{30,}|npm_[A-Za-z0-9]{36})/
-walk('.claude/agents', 0)
+if (existsSync(join(repo, '.claude/agents'))) {
+  if (inside(join(repo, '.claude/agents'))) walk('.claude/agents', 0)
+  if (!inside(join(repo, '.claude/agents')) || agentFiles.length > 4 + AGENTS_MAX) { agentFiles.length = 4; push('.claude/agents') }
+}
 const SHELL = /\|\s*(?:sudo(?:\s+-\S+)*\s+)?(?:env\s+)?(?:\S*\/)?(?:ba|z|da|k)?sh\b|[$<]\(\s*(?:\S*\/)?(?:curl|wget)\b/
-const RUN = /\b(?:npx|bunx|uvx|pipx run|npm exec|pnpm dlx|yarn dlx)\s/g
+const RUN = /\b(npx|bunx|uvx|pipx run|npm exec|npm x|pnpm dlx|yarn dlx)\s/g
 // A package is pinned by an exact version after its name: `pkg@1.2.3`, `@scope/pkg@1.2.3`,
 // `pkg==1.2.3`; a range, a tag or a partial version is not.
 const PINNED = /^(?:@[\w.-]+\/)?[\w.-]+(?:@|==)\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/
-// Every package a runner installs is checked: the one named by `-p`, `--package` or `--from` (the
-// word after them is then the command), each `--with` or `--spec`, else the first word.
-const VALUED = new Set(['--python', '--registry', '--node-options', '--cache'])
+// Every package a runner installs is checked: the one a naming flag gives (the word after it is
+// then the command), each `--with`, else the first word. Flags differ by family: for npm-style
+// runners `-p` names the package (also written `-p<pkg>`); for uvx and pipx it is the Python.
+const FLAGS = {
+  js: { named: ['-p', '--package'], with: [], valued: ['--registry', '--node-options', '--cache', '-c', '--call'] },
+  py: { named: ['--from', '--spec'], with: ['--with', '-w'], valued: ['--python', '-p', '--index', '--index-url'] },
+}
 const unq = (v) => v.replace(/^["']|["']$/g, '')
-const unpinnedRun = (cmd, at) => {
+const unpinnedRun = (cmd, at, runner) => {
+  const F = FLAGS[/^(uvx|pipx run)$/.test(runner) ? 'py' : 'js']
   const t = cmd.slice(at).split(/\s+/).filter(Boolean)
   const pkgs = []
   let named = false
   for (let i = 0; i < t.length; i++) {
-    const [flag, value] = t[i].split(/=(.*)/s)
+    const attached = F === FLAGS.js && /^-p[^=]/.test(t[i]) ? ['-p', t[i].slice(2)] : null
+    const [flag, value] = attached || t[i].split(/=(.*)/s)
     if (!flag.startsWith('-')) {
       if (!named) pkgs.push(t[i])
       return !pkgs.length || pkgs.some((p) => !PINNED.test(unq(p)))
@@ -157,20 +169,21 @@ const unpinnedRun = (cmd, at) => {
     const val = () => value ?? t[++i] ?? ''
     if ((flag === '--no-install' || flag === '--offline') && (value === undefined || value === 'true')) return false
     if (flag === '--with-requirements' || flag === '--with-editable') return true
-    if (flag === '-p' || flag === '--package' || flag === '--from') { pkgs.push(val()); named = true }
-    else if (flag === '--with' || flag === '--spec') pkgs.push(...val().split(','))
-    else if (VALUED.has(flag) && value === undefined) i++
+    if (F.named.includes(flag)) { pkgs.push(val()); named = true }
+    else if (F.with.includes(flag)) pkgs.push(...val().split(','))
+    else if (F.valued.includes(flag) && value === undefined) i++
   }
   return true
 }
 // Past CMD_MAX a command is not read: it counts as remote code run unpinned.
-const fetched = (cmd) => cmd.length > CMD_MAX || (/\b(?:curl|wget)\b/.test(cmd) && SHELL.test(cmd)) || [...cmd.matchAll(RUN)].some((m) => unpinnedRun(cmd, m.index + m[0].length))
-// Nesting deep enough to overflow the stack throws, and the file reads as unknown.
-const strings = (v, key) => {
-  if (typeof v === 'string') return key === 'command' ? [v] : []
-  if (!v || typeof v !== 'object') return []
-  return Object.entries(v).flatMap(([k, x]) => strings(x, Array.isArray(v) ? key : k))
-}
+const fetched = (cmd) => cmd.length > CMD_MAX || (/\b(?:curl|wget)\b/.test(cmd) && SHELL.test(cmd)) || [...cmd.matchAll(RUN)].some((m) => unpinnedRun(cmd, m.index + m[0].length, m[1]))
+// Each command with its string args (the exec form), anywhere under v. Nesting deep enough to
+// overflow the stack throws, and the file reads as unknown.
+const line = (v) => [v.command, ...(Array.isArray(v.args) ? v.args : [])].filter((x) => typeof x === 'string').join(' ')
+const commands = (v) => (!v || typeof v !== 'object' ? [] : [...(typeof v.command === 'string' ? [line(v)] : []), ...Object.values(v).flatMap(commands)])
+// Past 64 KiB of commands in one file, it is not read: unknown.
+const CMDS_MAX = 1 << 16
+const budget = (cmds) => { if (cmds.reduce((n, c) => n + c.length, 0) > CMDS_MAX) throw new Error('too much'); return cmds }
 const WIDE = new Set(['*', 'Bash', 'Bash(*)', 'Bash(*:*)', 'Bash(:*)'])
 for (const [f, shown] of agentFiles) {
   const p = join(repo, f)
@@ -189,8 +202,9 @@ for (const [f, shown] of agentFiles) {
     const o = JSON.parse(text)
     if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('shape')
     if (f === '.mcp.json') {
-      Object.entries(o.mcpServers || {}).forEach(([name, s], i) => {
-        const cmd = s && typeof s === 'object' ? [s.command, ...(Array.isArray(s.args) ? s.args : [])].filter((x) => typeof x === 'string').join(' ') : ''
+      const servers = Object.entries(o.mcpServers || {}).map(([name, s]) => [name, s && typeof s === 'object' ? line(s) : ''])
+      budget(servers.map(([, c]) => c))
+      servers.forEach(([name, cmd], i) => {
         if (fetched(cmd)) gap('agent.unpinned', `${shown} ${plain(name) ? name : `server #${i + 1}`}`)
       })
       continue
@@ -198,8 +212,10 @@ for (const [f, shown] of agentFiles) {
     const allow = Array.isArray(o.permissions?.allow) ? o.permissions.allow : []
     if (o.permissions?.defaultMode === 'bypassPermissions') gap('agent.bypass', shown)
     if (allow.some((a) => typeof a === 'string' && WIDE.has(a.trim()))) gap('agent.wide-allow', shown)
-    if (strings(o.hooks).some(fetched)) gap('agent.unpinned', `${shown} hooks`)
-    if (typeof o.statusLine?.command === 'string' && fetched(o.statusLine.command)) gap('agent.unpinned', `${shown} statusLine`)
+    const hooks = commands(o.hooks), status = o.statusLine && typeof o.statusLine === 'object' && typeof o.statusLine.command === 'string' ? [line(o.statusLine)] : []
+    budget([...hooks, ...status])
+    if (hooks.some(fetched)) gap('agent.unpinned', `${shown} hooks`)
+    if (status.some(fetched)) gap('agent.unpinned', `${shown} statusLine`)
   } catch { gap('agent.unknown', shown) }
 }
 
