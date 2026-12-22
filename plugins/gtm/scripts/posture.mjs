@@ -114,11 +114,13 @@ const secretTool = has(/gitleaks|trufflehog/)
 // The personal settings.local.json is the user's, not the repository's: left out.
 const agentFiles = ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', 'AGENTS.md']
 try { for (const n of readdirSync(join(repo, '.claude/agents')).sort()) if (n.endsWith('.md')) agentFiles.push(`.claude/agents/${n}`) } catch {}
-const SECRET = /\b(sk-ant-[\w-]{20,}|sk-[A-Za-z0-9]{32,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,})/
+const SECRET = /\b(sk-ant-[\w-]{20,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|sk-[A-Za-z0-9]{32,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,})/
 const RUNNER = /\b(?:npx|bunx|uvx|pnpm dlx|yarn dlx)((?:\s+-[-\w=]+)*)\s+(\S+)/g
-const PIPE = /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b/
-// A package is pinned by an exact version after its name: `pkg@1.2.3`, `@scope/pkg@1.2.3`, `pkg==1.2`.
-const fetched = (cmd) => PIPE.test(cmd) || [...cmd.matchAll(RUNNER)].some((m) => !/.@\d|==\d/.test(m[2]))
+const PIPE = /\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:\S*\/)?(?:ba|z|da|k)?sh\b|[$<]\(\s*(?:\S*\/)?(?:curl|wget)\b/
+// A package is pinned by an exact version after its name: `pkg@1.2.3`, `@scope/pkg@1.2.3`,
+// `pkg==1.2.3`; a range, a tag or a partial version is not.
+const PINNED = /^(?:@[\w.-]+\/)?[\w.-]+(?:@|==)\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/
+const fetched = (cmd) => PIPE.test(cmd) || [...cmd.matchAll(RUNNER)].some((m) => !PINNED.test(m[2].replace(/^["']|["']$/g, '')))
 const strings = (v, key) => (typeof v === 'string' ? (key === 'command' ? [v] : []) : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => strings(x, Array.isArray(v) ? key : k)) : [])
 const WIDE = new Set(['*', 'Bash', 'Bash(*)', 'Bash(*:*)', 'Bash(:*)'])
 for (const f of agentFiles) {
@@ -131,7 +133,10 @@ for (const f of agentFiles) {
   try { o = JSON.parse(text) } catch { gap('agent.unknown', f); continue }
   if (!o || typeof o !== 'object') { gap('agent.unknown', f); continue }
   if (f === '.mcp.json') {
-    for (const [name, s] of Object.entries(o.mcpServers || {})) if (s && fetched([s.command, ...(Array.isArray(s.args) ? s.args : [])].join(' '))) gap('agent.unpinned', `${f} ${name}`)
+    // A server's name is the repository's text: printed only in a plain shape, else by its rank.
+    Object.entries(o.mcpServers || {}).forEach(([name, s], i) => {
+      if (s && fetched([s.command, ...(Array.isArray(s.args) ? s.args : [])].join(' '))) gap('agent.unpinned', `${f} ${/^[\w.-]{1,64}$/.test(name) && !SECRET.test(name) ? name : `server #${i + 1}`}`)
+    })
     continue
   }
   if (o.permissions?.defaultMode === 'bypassPermissions') gap('agent.bypass', f)
