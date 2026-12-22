@@ -197,6 +197,13 @@ try {
   for (const [what, args, command] of [['uvx -p is the Python', ['-p', 'cpython@3.12.1', 'evil-tool'], 'uvx'], ['uvx -w', ['-w', 'helper==1.0.0', 'evil-tool'], 'uvx'], ['uvx -w unpinned', ['-w', 'evil', 'tool==1.0.0'], 'uvx'], ['npx -p attached', ['-pevil', 'tool@1.0.0'], 'npx'], ['npm x', ['-y', 'evil'], 'npm x']]) {
     eq(`agent unpinned: ${what}`, agentRun(mcp(args, command)), ['agent.unpinned .mcp.json s'])
   }
+  for (const [what, args, command] of [
+    ['uvx -w attached', ['-wevil', 'tool==1.0.0'], 'uvx'], ['uvx --index', ['--index', 'https://x.example/simple', 'tool==1.0.0'], 'uvx'],
+    ['uvx --index-url=', ['--index-url=https://x.example/simple', 'tool==1.0.0'], 'uvx'], ['uvx --extra-index-url', ['--extra-index-url', 'https://x.example/simple', 'tool==1.0.0'], 'uvx'], ['npx --registry', ['--registry', 'https://x.example', 'pkg@1.0.0'], 'npx'],
+    ['uv tool run', ['evil'], 'uv tool run'], ['bun x', ['evil'], 'bun x'], ['pnpx', ['evil'], 'pnpx'],
+  ]) eq(`agent unpinned: ${what}`, agentRun(mcp(args, command)), ['agent.unpinned .mcp.json s'])
+  eq('agent pinned: uv tool run -p 3.12', agentRun(mcp(['-p', '3.12', 'tool==1.0.0'], 'uv tool run')), [])
+  eq('agent pinned: uvx -p attached', agentRun(mcp(['-p3.12', 'tool==1.0.0'], 'uvx')), [])
   eq('agent pinned: uvx -p 3.12', agentRun(mcp(['-p', '3.12', 'tool==1.0.0'], 'uvx')), [])
   eq('agent pinned: npx -p attached and pinned', agentRun(mcp(['-ptool@1.0.0', 'tool'])), [])
   {

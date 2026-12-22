@@ -142,7 +142,7 @@ if (existsSync(join(repo, '.claude/agents'))) {
   if (!inside(join(repo, '.claude/agents')) || agentFiles.length > 4 + AGENTS_MAX) { agentFiles.length = 4; push('.claude/agents') }
 }
 const SHELL = /\|\s*(?:sudo(?:\s+-\S+)*\s+)?(?:env\s+)?(?:\S*\/)?(?:ba|z|da|k)?sh\b|[$<]\(\s*(?:\S*\/)?(?:curl|wget)\b/
-const RUN = /\b(npx|bunx|uvx|pipx run|npm exec|npm x|pnpm dlx|yarn dlx)\s/g
+const RUN = /\b(npx|pnpx|bunx|bun\s+x|uvx|uv\s+tool\s+run|pipx\s+run|npm\s+exec|npm\s+x|pnpm\s+dlx|yarn\s+dlx)\s/g
 // A package is pinned by an exact version after its name: `pkg@1.2.3`, `@scope/pkg@1.2.3`,
 // `pkg==1.2.3`; a range, a tag or a partial version is not.
 const PINNED = /^(?:@[\w.-]+\/)?[\w.-]+(?:@|==)\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/
@@ -150,17 +150,19 @@ const PINNED = /^(?:@[\w.-]+\/)?[\w.-]+(?:@|==)\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/
 // then the command), each `--with`, else the first word. Flags differ by family: for npm-style
 // runners `-p` names the package (also written `-p<pkg>`); for uvx and pipx it is the Python.
 const FLAGS = {
-  js: { named: ['-p', '--package'], with: [], valued: ['--registry', '--node-options', '--cache', '-c', '--call'] },
-  py: { named: ['--from', '--spec'], with: ['--with', '-w'], valued: ['--python', '-p', '--index', '--index-url'] },
+  js: { named: ['-p', '--package'], with: [], valued: ['--node-options', '--cache', '-c', '--call'], short: ['-p'] },
+  py: { named: ['--from', '--spec'], with: ['--with', '-w'], valued: ['--python', '-p'], short: ['-w', '-p'] },
 }
+// A pinned name from another index or registry is not pinned: any override counts as unpinned.
+const INDEX = new Set(['--registry', '--index', '--index-url', '--default-index', '--extra-index-url', '-i'])
 const unq = (v) => v.replace(/^["']|["']$/g, '')
 const unpinnedRun = (cmd, at, runner) => {
-  const F = FLAGS[/^(uvx|pipx run)$/.test(runner) ? 'py' : 'js']
+  const F = FLAGS[/^(uvx|uv\s+tool\s+run|pipx\s+run)$/.test(runner) ? 'py' : 'js']
   const t = cmd.slice(at).split(/\s+/).filter(Boolean)
   const pkgs = []
   let named = false
   for (let i = 0; i < t.length; i++) {
-    const attached = F === FLAGS.js && /^-p[^=]/.test(t[i]) ? ['-p', t[i].slice(2)] : null
+    const attached = /^-[a-z][^=]/.test(t[i]) && F.short.includes(t[i].slice(0, 2)) ? [t[i].slice(0, 2), t[i].slice(2)] : null
     const [flag, value] = attached || t[i].split(/=(.*)/s)
     if (!flag.startsWith('-')) {
       if (!named) pkgs.push(t[i])
@@ -168,7 +170,7 @@ const unpinnedRun = (cmd, at, runner) => {
     }
     const val = () => value ?? t[++i] ?? ''
     if ((flag === '--no-install' || flag === '--offline') && (value === undefined || value === 'true')) return false
-    if (flag === '--with-requirements' || flag === '--with-editable') return true
+    if (flag === '--with-requirements' || flag === '--with-editable' || INDEX.has(flag)) return true
     if (F.named.includes(flag)) { pkgs.push(val()); named = true }
     else if (F.with.includes(flag)) pkgs.push(...val().split(','))
     else if (F.valued.includes(flag) && value === undefined) i++
