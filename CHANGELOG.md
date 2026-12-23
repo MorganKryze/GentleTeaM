@@ -5,6 +5,8 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-22
+
 ### Added
 - The posture reading covers the agent config a repository carries: Claude Code settings that
   bypass permission prompts or allow any command (`agent.bypass`, `agent.wide-allow`), a hook, the
