@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Posture: reads a repository's CI/CD posture and prints each gap as `<id> <where>`, never a
-// workflow's content or a secret. It reads the workflow files (.github/workflows,
+// workflow's content or a secret; a file, job or branch name it reads is printed only in a plain
+// shape, else by a short hash of it. It reads the workflow files (.github/workflows,
 // .forgejo/workflows), the repository's own files and its agent config (Claude Code settings,
 // hooks, `.mcp.json`, agent files), and, when the remote is GitHub and `gh`
 // answers, the rules on each long-lived branch, through read-only `gh api` calls. It writes
@@ -12,6 +13,7 @@
 import { readdirSync, readFileSync, lstatSync, statSync, realpathSync, existsSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 
 const argv = process.argv.slice(2)
 const usage = () => { console.error('usage: node posture.mjs [--json] [--branches <glob>,...] <repo>'); process.exit(2) }
@@ -42,6 +44,14 @@ const topBlock = (lines, key) => {
   return lines.slice(i, end).map(uncomment).join('\n').replace(head, '')
 }
 
+const SECRET = /(?<![A-Za-z0-9])(?:sk-ant-[\w-]{20,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|sk-or-v1-[0-9a-f]{32,}|sk-[A-Za-z0-9]{32,}|sk_live_[0-9A-Za-z]{24,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,}|AIza[\w-]{35}|hf_[A-Za-z]{30,}|npm_[A-Za-z0-9]{36})/
+// A name is the scanned repository's text: printed only in a plain shape, never secret-shaped,
+// else as `#` and the first 16 hex of its sha256, stable across readings so a ruling stays on the
+// name it was given for, and no text of the repository reaches whoever reads the gaps.
+const hid = (s) => `#${createHash('sha256').update(s).digest('hex').slice(0, 16)}`
+const shown = (s, re) => (re.test(s) && !SECRET.test(s) ? s : hid(s))
+const FILE = /^[\w.-]{1,64}$/, KEY = /^[\w-]{1,64}$/, BRANCH = /^[\w.\/*-]{1,100}$/
+
 // The workflow files, regular files only.
 const workflows = []
 for (const d of ['.github/workflows', '.forgejo/workflows']) {
@@ -49,7 +59,7 @@ for (const d of ['.github/workflows', '.forgejo/workflows']) {
   try { names = readdirSync(join(repo, d)) } catch { continue }
   for (const n of names.filter((n) => /\.ya?ml$/.test(n)).sort()) {
     const p = join(repo, d, n)
-    try { if (lstatSync(p).isFile()) workflows.push({ file: `${d}/${n}`, text: readFileSync(p, 'utf8') }) } catch {}
+    try { if (lstatSync(p).isFile()) workflows.push({ file: `${d}/${shown(n, FILE)}`, text: readFileSync(p, 'utf8') }) } catch {}
   }
 }
 const all = workflows.map((w) => w.text).join('\n')
@@ -93,7 +103,9 @@ for (const { file, text } of workflows) {
     // A job its `if:` keeps off pull requests never runs as their check.
     const cond = body.find((b) => indent(b) === prop && /^\s*if:/.test(b)) || ''
     const offPr = /event_name\s*==\s*['"]push['"]|event_name\s*!=\s*['"]pull_request['"]|github\.ref\s*==/.test(cond)
-    if (!name.includes('${{') && !offPr) prJobs.push(name)
+    // Matched against the required checks by its name; printed by its file and key, never its
+    // free text, so the same key in two workflows stays two gaps.
+    if (!name.includes('${{') && !offPr) prJobs.push({ name, key: key[1], file })
   }
 }
 
@@ -135,8 +147,7 @@ const walk = (rel, depth) => {
     else if (d.isSymbolicLink() || d.name.endsWith('.md')) push(r)
   }
 }
-const push = (r) => agentFiles.push([r, r.split('/').every((s) => s === '.claude' || s === 'agents' || plain(s)) ? r : `.claude/agents #${agentFiles.length - 3}`])
-const SECRET = /(?<![A-Za-z0-9])(?:sk-ant-[\w-]{20,}|sk-(?:proj|svcacct|admin)-[\w-]{20,}|sk-or-v1-[0-9a-f]{32,}|sk-[A-Za-z0-9]{32,}|sk_live_[0-9A-Za-z]{24,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|glpat-[\w-]{20,}|AIza[\w-]{35}|hf_[A-Za-z]{30,}|npm_[A-Za-z0-9]{36})/
+const push = (r) => agentFiles.push([r, r.split('/').every((s) => s === '.claude' || s === 'agents' || plain(s)) ? r : `.claude/agents ${hid(r)}`])
 if (existsSync(join(repo, '.claude/agents'))) {
   if (inside(join(repo, '.claude/agents'))) walk('.claude/agents', 0)
   if (!inside(join(repo, '.claude/agents')) || agentFiles.length > 4 + AGENTS_MAX) { agentFiles.length = 4; push('.claude/agents') }
@@ -187,7 +198,7 @@ const commands = (v) => (!v || typeof v !== 'object' ? [] : [...(typeof v.comman
 const CMDS_MAX = 1 << 16
 const budget = (cmds) => { if (cmds.reduce((n, c) => n + c.length, 0) > CMDS_MAX) throw new Error('too much'); return cmds }
 const WIDE = new Set(['*', 'Bash', 'Bash(*)', 'Bash(*:*)', 'Bash(:*)'])
-for (const [f, shown] of agentFiles) {
+for (const [f, where] of agentFiles) {
   const p = join(repo, f)
   let text
   try {
@@ -197,8 +208,8 @@ for (const [f, shown] of agentFiles) {
     const real = realpathSync(p)
     if (!top || !real.startsWith(top + sep) || !statSync(real).isFile() || statSync(real).size > AGENT_MAX) throw new Error('unread')
     text = readFileSync(real, 'utf8')
-  } catch { gap('agent.unknown', shown); continue }
-  if (SECRET.test(text)) gap('agent.secret', shown)
+  } catch { gap('agent.unknown', where); continue }
+  if (SECRET.test(text)) gap('agent.secret', where)
   if (!f.endsWith('.json')) continue
   try {
     const o = JSON.parse(text)
@@ -207,18 +218,18 @@ for (const [f, shown] of agentFiles) {
       const servers = Object.entries(o.mcpServers || {}).map(([name, s]) => [name, s && typeof s === 'object' ? line(s) : ''])
       budget(servers.map(([, c]) => c))
       servers.forEach(([name, cmd], i) => {
-        if (fetched(cmd)) gap('agent.unpinned', `${shown} ${plain(name) ? name : `server #${i + 1}`}`)
+        if (fetched(cmd)) gap('agent.unpinned', `${where} ${plain(name) ? name : hid(name)}`)
       })
       continue
     }
     const allow = Array.isArray(o.permissions?.allow) ? o.permissions.allow : []
-    if (o.permissions?.defaultMode === 'bypassPermissions') gap('agent.bypass', shown)
-    if (allow.some((a) => typeof a === 'string' && WIDE.has(a.trim()))) gap('agent.wide-allow', shown)
+    if (o.permissions?.defaultMode === 'bypassPermissions') gap('agent.bypass', where)
+    if (allow.some((a) => typeof a === 'string' && WIDE.has(a.trim()))) gap('agent.wide-allow', where)
     const hooks = commands(o.hooks), status = o.statusLine && typeof o.statusLine === 'object' && typeof o.statusLine.command === 'string' ? [line(o.statusLine)] : []
     budget([...hooks, ...status])
-    if (hooks.some(fetched)) gap('agent.unpinned', `${shown} hooks`)
-    if (status.some(fetched)) gap('agent.unpinned', `${shown} statusLine`)
-  } catch { gap('agent.unknown', shown) }
+    if (hooks.some(fetched)) gap('agent.unpinned', `${where} hooks`)
+    if (status.some(fetched)) gap('agent.unpinned', `${where} statusLine`)
+  } catch { gap('agent.unknown', where) }
 }
 
 // The branch rules, through the owner's own `gh`, read-only; any failure reads as unknown.
@@ -251,21 +262,22 @@ if (!info || typeof info.default_branch !== 'string') {
     if (!Array.isArray(known)) for (const p of patterns) gap('rules.unknown', p)
     else for (const p of patterns) for (const n of known) if (glob(p).test(n) && !names.includes(n)) names.push(n)
   }
-  for (const b of names) {
+  names.forEach((b, i) => { names[i] = { b, as: shown(b, BRANCH) } })
+  for (const { b, as } of names) {
     const got = gh(`${base}/rules/branches/${encodeURIComponent(b)}`)
-    if (!Array.isArray(got)) { gap('rules.unknown', b); continue }
+    if (!Array.isArray(got)) { gap('rules.unknown', as); continue }
     if (!got.length) {
       const br = gh(`${base}/branches/${encodeURIComponent(b)}`)
-      gap(!br || typeof br.protected !== 'boolean' ? 'rules.unknown' : br.protected ? 'rules.legacy' : 'rules.none', b)
+      gap(!br || typeof br.protected !== 'boolean' ? 'rules.unknown' : br.protected ? 'rules.legacy' : 'rules.none', as)
       continue
     }
     const types = new Set(got.map((r) => r.type))
-    if (!types.has('non_fast_forward')) gap('rules.force-push', b)
+    if (!types.has('non_fast_forward')) gap('rules.force-push', as)
     const req = got.filter((r) => r.type === 'required_status_checks').flatMap((r) => r.parameters?.required_status_checks || []).map((c) => c.context)
     // A matrix job reports `job (values)`, a reusable workflow's `job / inner`.
     const covered = (job) => req.some((c) => c === job || c.startsWith(`${job} (`) || c.startsWith(`${job} / `))
-    if (!req.length) gap('rules.no-required-checks', b)
-    else for (const job of prJobs) if (!covered(job)) gap('ci.not-required', `${b} ${job}`)
+    if (!req.length) gap('rules.no-required-checks', as)
+    else for (const job of prJobs) if (!covered(job.name)) gap('ci.not-required', `${as} ${job.file} ${shown(job.key, KEY)}`)
   }
 }
 
