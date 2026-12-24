@@ -102,8 +102,9 @@ for (const { file, text } of workflows) {
     // A job its `if:` keeps off pull requests never runs as their check.
     const cond = body.find((b) => indent(b) === prop && /^\s*if:/.test(b)) || ''
     const offPr = /event_name\s*==\s*['"]push['"]|event_name\s*!=\s*['"]pull_request['"]|github\.ref\s*==/.test(cond)
-    // Matched against the required checks by its name; printed by its key, never its free text.
-    if (!name.includes('${{') && !offPr) prJobs.push({ name, key: key[1] })
+    // Matched against the required checks by its name; printed by its file and key, never its free
+// text, so the same key in two workflows stays two gaps.
+    if (!name.includes('${{') && !offPr) prJobs.push({ name, key: key[1], file })
   }
 }
 
@@ -275,7 +276,7 @@ if (!info || typeof info.default_branch !== 'string') {
     // A matrix job reports `job (values)`, a reusable workflow's `job / inner`.
     const covered = (job) => req.some((c) => c === job || c.startsWith(`${job} (`) || c.startsWith(`${job} / `))
     if (!req.length) gap('rules.no-required-checks', as)
-    else for (const job of prJobs) if (!covered(job.name)) gap('ci.not-required', `${as} ${shown(job.key, KEY)}`)
+    else for (const job of prJobs) if (!covered(job.name)) gap('ci.not-required', `${as} ${job.file} ${shown(job.key, KEY)}`)
   }
 }
 
