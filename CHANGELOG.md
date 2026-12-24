@@ -11,10 +11,11 @@ versions follow [SemVer](https://semver.org/).
   Its command line and every output are unchanged: same arguments, same JSON, same exit codes.
 
 ### Fixed
-- The posture reading no longer prints the scanned repository's own text: a workflow file name, a
-  job name or a branch name is shown only in a plain shape and never when it looks like a key;
-  otherwise by its rank (`workflow #1`, `job #2`, `branch #1`). A hostile name could reach the
-  lead that reads the gaps before.
+- The posture reading no longer prints the scanned repository's own text. A job is named by its
+  YAML key, never its free-text `name:`; a workflow file or branch name is printed only in a plain
+  shape and never when it looks like a key, otherwise as `#` and 8 hex of its sha256, the same at
+  every reading so an `accepted` ruling stays on the name it was given for. A hostile name could
+  reach the lead that reads the gaps before.
 
 ## [0.30.0] - 2026-12-22
 
