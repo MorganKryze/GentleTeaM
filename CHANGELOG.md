@@ -5,6 +5,8 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-24
+
 ### Changed
 - `scripts/now-facts.mjs` is split into one module per job under `scripts/now-facts/` (the facts,
   the mandate, the shared checks, the lock, the decision card, the landing, the state, the sheet).
