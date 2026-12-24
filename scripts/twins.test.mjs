@@ -152,7 +152,7 @@ const TWINS = [
   { test: 'posture', file: script('posture'), from: "if (!types.has('non_fast_forward'))", to: "if (false)", says: 'branch rules: got' },
   { test: 'measure', file: script('measure'), from: "parts[1].startsWith('CLEAN')", to: "parts[1] === 'CLEAN'", says: 'all: got' },
   { test: 'methods', file: agent('reviewer'), from: 'Steelmanning [elicitation]', to: 'Steelman [elicitation]', says: 'reviewer' },
-  { test: 'now-facts', file: script('now-facts'), from: 'return s.length % 2 ? s[m]', to: 'return s.length % 2 ? s[0]', says: 'want' },
+  { test: 'now-facts', file: script('now-facts/core'), from: 'return s.length % 2 ? s[m]', to: 'return s.length % 2 ? s[0]', says: 'want' },
   { test: 'pool', file: 'scripts/pool.mjs', from: 'results[i] = await fn(items[i], i)', to: 'results.push(await fn(items[i], i))', says: 'order' },
   { test: 'prose-width', add: 'plugins/gtm/templates/sheets/long.md', to: `${'x'.repeat(101)}\n`, says: 'long.md:1 is 101 characters' },
   { test: 'research', file: skill('research'), from: 'the skill never overwrites a report', to: 'the skill may overwrite a report', says: 'never overwrites a report' },
