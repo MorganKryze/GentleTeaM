@@ -10,6 +10,12 @@ versions follow [SemVer](https://semver.org/).
   the mandate, the shared checks, the lock, the decision card, the landing, the state, the sheet).
   Its command line and every output are unchanged: same arguments, same JSON, same exit codes.
 
+### Fixed
+- The posture reading no longer prints the scanned repository's own text: a workflow file name, a
+  job name or a branch name is shown only in a plain shape and never when it looks like a key;
+  otherwise by its rank (`workflow #1`, `job #2`, `branch #1`). A hostile name could reach the
+  lead that reads the gaps before.
+
 ## [0.30.0] - 2026-12-22
 
 ### Added
