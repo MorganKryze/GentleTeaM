@@ -11,11 +11,13 @@ versions follow [SemVer](https://semver.org/).
   Its command line and every output are unchanged: same arguments, same JSON, same exit codes.
 
 ### Fixed
-- The posture reading no longer prints the scanned repository's own text. A job is named by its
-  workflow file and YAML key, never its free-text `name:`; a workflow file or branch name is printed
-  only in a plain shape and never when it looks like a key, otherwise as `#` and 8 hex of its
-  sha256, the same at every reading so an `accepted` ruling stays on the name it was given for. A
-  hostile name could reach the lead that reads the gaps before.
+- The posture reading no longer prints free text from the scanned repository. A job is named by its
+  workflow file and YAML key, never its `name:`; a workflow file, branch, agent file or MCP server
+  name is printed only in a plain shape (and never when it looks like a key), otherwise as `#` and
+  16 hex of its sha256, the same at every reading so an `accepted` ruling stays on the name it was
+  given for. A hostile name could reach the lead that reads the gaps before. A `ci.not-required` gap
+  now reads `<branch> <file> <key>`: a ruling accepted on the old `<branch> <name>` form no longer
+  matches, and the gap shows again once.
 
 ## [0.30.0] - 2026-12-22
 
