@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- `now-facts`: a mandate's budget takes each number from 1 to 999999 (0, or 400 digits that read as
+  no number, made an invalid budget look valid); a plan saved with CRLF line ends keeps its
+  `## Mandate` section; a label drops invisible characters too (variation selectors, fillers,
+  private use, the braille blank); a task line outside 1 to the plan's count (`t0`, `t9` of 5) no
+  longer counts as done. New scenarios pin the mandate record's exact shape, the strict task and
+  wave lines, and a missing `--root`.
+
 ## [0.30.1] - 2026-12-24
 
 ### Changed

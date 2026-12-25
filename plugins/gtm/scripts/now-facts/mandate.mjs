@@ -18,7 +18,8 @@ export function mandate(s, ledgerText = ledger) {
     body = buf === null ? null : buf.toString('utf8').replace(/^\uFEFF/, '')
   } catch { source = null }
   if (source === null) {
-    const plan = facts(s).plan, t = plan ? unfenced(small(join(root, 'plans', plan))) : null
+    // A plan saved with CRLF line ends reads as with LF.
+    const plan = facts(s).plan, raw = plan ? small(join(root, 'plans', plan)) : null, t = raw === null ? null : unfenced(raw.replace(/\r\n?/g, '\n'))
     const m = t && t.match(/^## Mandate[ \t]*\n([\s\S]*?)(?=^#{1,6} |(?![\s\S]))/m)
     if (!m) return no(null, 'none')
     if (!/^> Source: \S/m.test(m[1])) return no('plan', 'source')
@@ -35,7 +36,7 @@ export function mandate(s, ledgerText = ledger) {
   const done = text(got['done when'], LONG)
   if (!done) return no(source, 'done when')
   if (got['decides alone']?.trim() !== 'reversible') return no(source, 'decides alone')
-  const b = got.budget === undefined ? null : got.budget.trim().match(/^(\d+) min, (\d+)k tokens$/)
+  const b = got.budget === undefined ? null : got.budget.trim().match(/^([1-9]\d{0,5}) min, ([1-9]\d{0,5})k tokens$/)
   if (got.budget !== undefined && !b) return no(source, 'budget')
   return { valid: true, source, why: null, done, stops: text(got['stops for'], LONG), budget: b ? { minutes: +b[1], k: +b[2] } : null }
 }

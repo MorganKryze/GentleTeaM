@@ -11,12 +11,13 @@
 // not answered, the branch's place in an approved milestone and its backlog story,
 // the mandate's `done when` and `stops for` and the count of the slug's default rulings in the
 // ledger; that text is stripped and cut there and never printed), and, with --mandate <slug>
-// --copy <file>, the mandate file and its ledger record. It refuses with exit 3 in a linked
-// worktree, over a tracked file or over a file that is not a JSON object with an integer `v`.
+// --copy <file>, the mandate file and its ledger record. Writing the state, it refuses with exit 3
+// in a linked worktree, over a tracked file or over a file that is not a JSON object with an
+// integer `v`.
 // With --mandate <slug> it prints only whether that slug's mandate is valid, its source, why not
 // and its budget: reports/<slug>/mandate.md when it exists, valid or not, else the plan's
 // `## Mandate` section; valid with `- done when: <text>` and `- decides alone: reversible`, each
-// key at most once, a budget `<n> min, <n>k tokens`; other lines ignored; no mandate text printed.
+// key at most once, a budget `<n> min, <n>k tokens` (each n 1 to 999999); other lines ignored; no mandate text printed.
 // The file counts only with its fingerprint: the slug's last `ruling · mandate: sha256 <hex>`
 // ledger line holds the sha256 of its raw bytes, else `fingerprint`. --copy writes both: the given
 // file byte for byte by a rename, then that record appended; exit 3 when it cannot write them.
