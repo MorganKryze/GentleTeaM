@@ -5,6 +5,8 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-25
+
 ### Fixed
 - `now-facts`: a mandate's budget takes each number from 1 to 999999 (0, or 400 digits that read as
   no number, made an invalid budget look valid); a plan saved with CRLF line ends keeps its `##
