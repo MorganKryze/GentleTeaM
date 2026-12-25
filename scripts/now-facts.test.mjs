@@ -148,8 +148,8 @@ if (at !== -1) {
     ran.push(i)
     for (const e of errors.slice(from)) own.push([i, e])
   })
-  console.log(JSON.stringify({ shard: `${+m[1]}/${+m[2]}`, ran, errors: own }))
-  process.exit(0)
+  // Exit only once the line is flushed: a long red line cut on a pipe would read as no line.
+  await new Promise(() => process.stdout.write(`${JSON.stringify({ shard: `${+m[1]}/${+m[2]}`, ran, errors: own })}\n`, () => process.exit(0)))
 }
 // The join's own check: every scenario once passes; a shard that ran short, two shards given the
 // same index and a shard with no line each fail, the last with its output.
@@ -527,5 +527,6 @@ await crossed('card', true)
   const r = spawnSync(process.execPath, [script], { encoding: 'utf8' })
   if (r.status !== 2 || r.stdout !== '') errors.push(`no --root: exit ${r.status}, stdout ${JSON.stringify(r.stdout)}`)
 }
-if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
+// Exit once the report is flushed: a long one cut on a pipe would hide its end.
+if (errors.length) await new Promise(() => process.stderr.write(`${errors.join('\n')}\n`, () => process.exit(1)))
 console.log(`now-facts: ${readdirSync(fixtures).length} scenarios and the delivery tail OK`)

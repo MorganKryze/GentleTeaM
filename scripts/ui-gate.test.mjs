@@ -74,6 +74,8 @@ const freePort = () => new Promise((done) => {
 const answers = async (url) => { try { await fetch(url); return true } catch { return false } }
 
 const work = mkdtempSync(join(tmpdir(), 'ui-gate-'))
+// A crash past the finally below still leaves no temp folder.
+process.on('exit', () => rmSync(work, { recursive: true, force: true }))
 const started = process.hrtime.bigint()
 const server = await serve(fixtures)
 const base = `http://127.0.0.1:${server.address().port}`

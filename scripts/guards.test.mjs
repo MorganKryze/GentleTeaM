@@ -12,7 +12,8 @@
 // never reworded, no showcase handed, init's rows inside its five questions and only for what the
 // stored sheet lacks, retro's lists in its report and merged into the stored ones, a stored
 // line counted once, matched by its date and what it says. A standing go:
-// the line's shape, its proofs, the never list and what a program must refuse, as the settings reference states them.
+// the line's shape, its proofs, the never list and what a program must refuse, as the settings
+// reference states them.
 // A CI red: no rerun of a check that ran and went red, `infra` bounded, runs only through the
 // runner command within k and the cap, the verdicts and each action, the cap and the gap never a
 // pass nor `flaky`, the quarantine and the rerun on the human's go, no CI log text in a command,
@@ -31,12 +32,14 @@
 // the refusal, item and receipt lines, the row, the tools and files, the checks' order, the
 // request as data, coverage, own words, the writes, the reply and the marker; the gtm skill's
 // pointer, and the logbook's `recu` and `refus` kinds and item lines.
-// Brief rules: the plan's stealth constraint, the implementer's id rule, a ruling quoted word for word.
+// Brief rules: the plan's stealth constraint, the implementer's id rule, a ruling quoted word for
+// word.
 // Wave width: the Gates line and its default, a wave cut to it in plan order, no load reading, and
 // the plan's estimate counting waves no wider.
 // Lowered findings: the section, the ledger mark, the final review never skipped and its first
 // reading, the reviewer's out-of-task work as security.
-// Judge: the user's list alone turns it on, any other answer off, the mark, the measure's line summed,
+// Judge: the user's list alone turns it on, any other answer off, the mark, the measure's line
+// summed,
 // and the switch: its trigger, its line, no judge after it, GTM never striking it,
 // read from the whole project ledger; retro and the ledger template leave it to the human too.
 // Run by scripts/validate.mjs. No dependencies.
