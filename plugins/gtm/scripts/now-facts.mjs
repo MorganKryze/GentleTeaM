@@ -3,11 +3,13 @@
 // JSON: breadcrumb parts, task n/N, worktrees, last events, waiting kind, next step, ETA, staleness
 // and last change; a pause's phase, handoff and resume command, uncommitted or ignored entries per
 // worktree, and with --since the slug's root files changed since a time. Ship's `ci` line (one per
-// CI red, templates/runner.md) moves the phase to go, its event the action; read strictly. It reads files and runs
+// CI red, templates/runner.md) moves the phase to go, its event the action; read strictly. It reads
+// files and runs
 // git with argument arrays; it prints no message text: names outside SAFE and unknown shapes print
 // `?` and exit 1. It writes nothing but, with --state, <root>/state.json (the same facts for a
 // program (v 1, `null` for each unknown) with the plan's steps, the open card from
-// reports/<slug>/waiting.json while it passes the decision.v1 check, is of the --waiting kind and is
+// reports/<slug>/waiting.json while it passes the decision.v1 check, is of the --waiting kind and
+// is
 // not answered, the branch's place in an approved milestone and its backlog story,
 // the mandate's `done when` and `stops for` and the count of the slug's default rulings in the
 // ledger; that text is stripped and cut there and never printed), and, with --mandate <slug>
@@ -18,7 +20,8 @@
 // With --mandate <slug> it prints only whether that slug's mandate is valid, its source, why not
 // and its budget: reports/<slug>/mandate.md when it exists, valid or not, else the plan's
 // `## Mandate` section; valid with `- done when: <text>` and `- decides alone: reversible`, each
-// key at most once, a budget `<n> min, <n>k tokens` (each n 1 to 999999); other lines ignored; no mandate text printed.
+// key at most once, a budget `<n> min, <n>k tokens` (each n 1 to 999999); other lines ignored; no
+// mandate text printed.
 // The file counts only with its fingerprint: the slug's last `ruling · mandate: sha256 <hex>`
 // ledger line holds the sha256 of its raw bytes, else `fingerprint`. --copy writes both: the given
 // file byte for byte by a rename, then that record appended; exit 3 when it cannot write them.
@@ -49,7 +52,8 @@
 // (the repository the root sits in) or https links. The script sets `summary` from `tldr` and
 // `recommandation` from `recommendation`. --answer on such a card takes the owner's words, line
 // breaks included, at most 2000 characters, and records an option whose `message`, or `key` in any
-// case, they equal once trimmed as that option; its line adds `option`, the key recorded or null. A piece with no file
+// case, they equal once trimmed as that option; its line adds `option`, the key recorded or null. A
+// piece with no file
 // (`chemin` null) carries its lines in `apercu`. `session`, optional, is the waiting session's id:
 // a lowercase UUID, else written null with the card, never refused and never printed.
 // The project sheet <root>/sheet.json (sheet.v1), only while config.yml's `project.sheet` reads

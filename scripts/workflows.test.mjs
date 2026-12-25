@@ -1898,6 +1898,14 @@ const deliver = [
     dispatches: [implement(), reviewer(), reviewer('reviewer · mutations')],
   },
   {
+    name: 'review path: a second dispatch that returns nothing is no review, never a fix round',
+    args: { base: 'b0', paths: PATHS },
+    reply: implementer(['src/a.js'], (d) => (d.label === 'reviewer' ? { ...ok, summary: 'mutations skipped: light path' } : d.label === 'reviewer · mutations' ? null : ok)),
+    returns: { status: 'OPEN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [],
+      open: [{ severity: 'important', summary: 'reviewer returned no review', by: 'reviewer' }] },
+    dispatches: [implement(), reviewer(), reviewer('reviewer · mutations')],
+  },
+  {
     name: 'review path: a second skip that returns 0 planted with the phrase is still no review',
     args: { base: 'b0', paths: PATHS },
     reply: implementer(['src/a.js'], (d) => (d.label === 'reviewer' ? { ...ok, summary: 'mutations skipped: light path' }

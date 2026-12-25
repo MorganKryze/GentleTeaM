@@ -58,7 +58,9 @@ const DOC_FILE = /\.(?:md|mdx|markdown|txt|rst|adoc)$/i
 // other than a test's own modifiers (`context.get('C7')`).
 const PLAN_ID = /(?<![A-Za-z0-9])[ACDRT]\d{1,2}(?![A-Za-z0-9])/
 const TEST_NAME = /\b(?:it|test|describe|context|specify)(?:\.\w+){0,4}\s*(?:\(\s*)?['"`]|\.Run\(\s*"|\bdef test_|\bfunc Test/
-const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#(?!!)|<!--|--|;)/
+// A `#` opens a comment only before a space, another `#` or the line's end: `#define`, a CSS `#id`
+// and Rust's `#[...]` are code.
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#(?=[\s#]|$)|<!--|--|;)/
 const MODIFIERS = new Set(['only', 'skip', 'todo', 'each', 'concurrent', 'failing', 'fails', 'sequential', 'serial', 'parallel', 'fixme', 'slow', 'step', 'describe'])
 
 function parseArgs(argv) {
