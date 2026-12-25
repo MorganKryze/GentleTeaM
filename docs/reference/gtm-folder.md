@@ -225,7 +225,10 @@ as data, shape `sheet.v1`, for a program of yours that shows it. It exists only 
 asks and shows nothing about it. GTM's facts script rewrites it with `state.json` after each run
 view, keeps the fields you gave and recomputes the facts. It is never committed: GTM adds it to
 `.git/info/exclude` as it adds `state.json`. When a field is off the script writes nothing and
-GTM goes on with one Heads-up.
+GTM goes on with one Heads-up. While it writes, it holds `sheet.json.lock` beside the file and
+frees it after; a lock older than 30 seconds whose holder is gone is taken over. A run killed at
+the wrong moment can leave `sheet.json.lock` or a `sheet.json.lock.<pid>.stale` file: delete it
+when no GTM run is writing.
 
 The fields you give come from two moments. `/gtm:init` shows the kind, purpose and users the
 sheet lacks as rows of its guesses table and writes them on your OK; a value it holds stays.
