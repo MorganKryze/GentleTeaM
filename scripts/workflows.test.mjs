@@ -191,6 +191,14 @@ const deliver = [
     log: ['Fix escalates to Feature: fix ceiling 2.5 files is not a number of files'],
   },
   {
+    name: 'fix: fixCeiling "2,5 files" is not a whole number either',
+    args: { track: 'fix', fixCeiling: '2,5 files' },
+    reply: implementer(srcFiles(1), () => ok),
+    returns: { status: 'ESCALATE', reason: 'fix ceiling 2,5 files is not a number of files', head: 'h0', files: srcFiles(1) },
+    dispatches: [implement()],
+    log: ['Fix escalates to Feature: fix ceiling 2,5 files is not a number of files'],
+  },
+  {
     name: 'fix: an unreadable fixCeiling escalates every Fix, saying why',
     args: { track: 'fix', fixCeiling: 'lots' },
     reply: implementer(srcFiles(1), () => ok),

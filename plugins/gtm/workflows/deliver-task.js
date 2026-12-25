@@ -346,7 +346,7 @@ if (path === 'code' && !triggers[SEC]) log('Review path code with the security r
 // data ground it stays a Fix, reviewed by the roles its review path calls for. A ceiling is a
 // whole number, or a text that starts with one (`3 files`); any other value escalates every Fix.
 const given = A.fixCeiling ?? 3
-const lead = typeof given === 'number' ? given : Number((String(given).match(/^\s*(\d+)\b(?!\.\d)/) || [])[1])
+const lead = typeof given === 'number' ? given : Number((String(given).match(/^\s*(\d+)\b(?![.,]\d)/) || [])[1])
 const ceiling = Number.isSafeInteger(lead) && lead >= 0 ? lead : null
 function escalation(files, at) {
   if (A.track !== 'fix' || (ceiling !== null && files.length <= ceiling)) return null
