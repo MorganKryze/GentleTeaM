@@ -9,8 +9,6 @@ versions follow [SemVer](https://semver.org/).
 - The footprint check's plan-id notes read a `#` as a comment only before a space, another `#` or
   the line's end: `#define C7`, a CSS `#C7` selector and Rust's `#[derive(D4)]` gave false notes.
   Writing tells still read every `#` line as prose.
-
-### Fixed
 - A Fix ceiling given as an object or a list escalates saying its type, never read as a number
   (`[10]` read as 10, `{"toString": 1}` threw) nor said as `[object Object]`.
 - A shard of the facts test exits only once its result line is flushed, and the test only once its
