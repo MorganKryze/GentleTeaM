@@ -2,7 +2,7 @@
 // check, --landing.
 import { writeFileSync, renameSync, unlinkSync, openSync, closeSync, mkdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { safe, git, HOLDS, CLASSES, passed, root, now, repo, branchOf, facts, out, small, kind, unfenced, linked } from './core.mjs'
+import { safe, git, HOLDS, CLASSES, passed, root, now, repo, branchOf, facts, out, small, kind, unfenced, linkedWhy, trackedWhy } from './core.mjs'
 import { at } from './checks.mjs'
 import { written } from './card.mjs'
 
@@ -98,9 +98,9 @@ export function landed(s) {
 export function land(s) {
   const no3 = (why) => { console.error(`now-facts.mjs: landing not written: ${why}`); return 3 }
   const dir = join(root, 'reports', s), file = join(dir, 'landing.json')
-  if (linked(root) || linked(process.cwd())) return no3('a linked worktree')
+  { const why = linkedWhy(); if (why) return no3(why) }
   for (const [d, k] of [[join(root, 'reports'), 'dir'], [dir, 'dir'], [file, 'file']]) if (![null, k].includes(kind(d))) return no3(`${relative(root, d)} is not a ${k === 'dir' ? 'folder' : 'file'}`)
-  if (git(root, ['ls-files', '--error-unmatch', '--', relative(root, file)]) !== null) return no3('tracked by git')
+  { const why = trackedWhy(relative(root, file)); if (why) return no3(why) }
   const drop = () => { if (kind(file) === 'file') unlinkSync(file) }
   let v
   try { v = check(passed, s) } catch { v = { why: 'error' } }
