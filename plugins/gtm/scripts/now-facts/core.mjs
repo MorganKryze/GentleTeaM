@@ -1,7 +1,7 @@
 // now-facts, core: The arguments, the shared readers and the facts: the backlog, the ledger, the
 // progress lines, the run view (out).
 import { readFileSync, readdirSync, statSync, lstatSync, existsSync, realpathSync } from 'node:fs'
-import { join, basename, resolve, relative } from 'node:path'
+import { join, basename, resolve, relative, dirname } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
@@ -279,8 +279,13 @@ const ask = (cwd, args) => {
     return { code: 0, out: execFileSync('git', ['--no-optional-locks', '--no-replace-objects', '-c', 'core.commitGraph=false', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_GRAFT_FILE: '/dev/null', LC_ALL: 'C', LANGUAGE: '' } }), err: '' }
   } catch (e) { return { code: typeof e.status === 'number' ? e.status : -1, out: null, err: String(e.stderr || '') } }
 }
-// Only this message means no repository at all; any other failure is a git that cannot answer.
-const NOREPO = /^fatal: not a git repository \(or any of the parent directories\)/m
+// No repository at all: git says so (up to the root, or to a mount point), and no folder from dir
+// up holds a `.git` entry, so a damaged `.git` (an empty HEAD, an unreadable folder) never reads
+// as none. Any other failure is a git that cannot answer; git missing from PATH says so.
+const NOREPO = /^fatal: not a git repository \(or any (?:of the parent directories|parent up to mount point )/m
+const dotGit = (dir) => { for (let d = resolve(dir); ; d = dirname(d)) { try { lstatSync(join(d, '.git')); return true } catch {} if (dirname(d) === d) return false } }
+const none = (dir, r) => NOREPO.test(r.err) && !dotGit(dir)
+const failed = (r) => (r.code === -1 ? 'git not found' : 'git could not be read')
 // Why this run may not write in root, or null: the root or the current folder in a linked
 // worktree, or a git that cannot answer there (a broken worktree, a refused safe.directory). It
 // fails closed: an unreadable git is never read as "not linked".
@@ -288,12 +293,12 @@ export const linkedWhy = () => {
   for (const dir of [root, process.cwd()]) {
     const d = ask(dir, ['rev-parse', '--path-format=absolute', '--git-dir']), c = ask(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
     if (d.code === 0 && c.code === 0) { if (d.out !== c.out) return 'a linked worktree'; continue }
-    if (!NOREPO.test(d.err) || !NOREPO.test(c.err)) return 'git could not be read'
+    if (!none(dir, d) || !none(dir, c)) return failed(d.code === 0 ? c : d)
   }
   return null
 }
 // Why a root file may not be written, or null: git tracks it, or git cannot say (fails closed).
 export const trackedWhy = (rel) => {
   const t = ask(root, ['ls-files', '--error-unmatch', '--', rel])
-  return t.code === 0 ? 'tracked by git' : t.code === 1 || NOREPO.test(t.err) ? null : 'git could not be read'
+  return t.code === 0 ? 'tracked by git' : t.code === 1 || none(root, t) ? null : failed(t)
 }

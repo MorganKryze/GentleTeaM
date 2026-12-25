@@ -6,10 +6,12 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
-- `now-facts` no longer writes the state, a card, a landing or the sheet when git cannot answer (a
-  broken `.git`, an unreadable index, a refused `safe.directory`): it exits 3 with `git could not be
-  read`. Before, such a failure read as "not a linked worktree, not tracked", and the file was
-  written. A root outside any repository still writes as before.
+- `now-facts` no longer writes the state, a card, a landing or the sheet when git cannot answer: a
+  broken `.git` file, a damaged `.git` folder (an empty `HEAD`), an unreadable index or a refused
+  `safe.directory` exit 3 with `git could not be read`, and git missing from PATH with `git not
+  found`. Before, such a failure read as "not a linked worktree, not tracked", and the file was
+  written. A root outside any repository still writes as before, also on another filesystem, where
+  git stops at the mount point.
 
 ## [0.30.2] - 2026-12-25
 
