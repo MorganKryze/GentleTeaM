@@ -273,5 +273,27 @@ export function unfenced(t) {
     return l
   }).join('\n')
 }
-// Whether dir is a linked worktree: its git dir is not the common one.
-export const linked = (dir) => { const d = git(dir, ['rev-parse', '--path-format=absolute', '--git-dir']), c = git(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir']); return d !== null && c !== null && d !== c }
+// What git answers, with its exit code and its message in the C locale; never throws.
+const ask = (cwd, args) => {
+  try {
+    return { code: 0, out: execFileSync('git', ['--no-optional-locks', '--no-replace-objects', '-c', 'core.commitGraph=false', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_GRAFT_FILE: '/dev/null', LC_ALL: 'C', LANGUAGE: '' } }), err: '' }
+  } catch (e) { return { code: typeof e.status === 'number' ? e.status : -1, out: null, err: String(e.stderr || '') } }
+}
+// Only this message means no repository at all; any other failure is a git that cannot answer.
+const NOREPO = /^fatal: not a git repository \(or any of the parent directories\)/m
+// Why this run may not write in root, or null: the root or the current folder in a linked
+// worktree, or a git that cannot answer there (a broken worktree, a refused safe.directory). It
+// fails closed: an unreadable git is never read as "not linked".
+export const linkedWhy = () => {
+  for (const dir of [root, process.cwd()]) {
+    const d = ask(dir, ['rev-parse', '--path-format=absolute', '--git-dir']), c = ask(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
+    if (d.code === 0 && c.code === 0) { if (d.out !== c.out) return 'a linked worktree'; continue }
+    if (!NOREPO.test(d.err) || !NOREPO.test(c.err)) return 'git could not be read'
+  }
+  return null
+}
+// Why a root file may not be written, or null: git tracks it, or git cannot say (fails closed).
+export const trackedWhy = (rel) => {
+  const t = ask(root, ['ls-files', '--error-unmatch', '--', rel])
+  return t.code === 0 ? 'tracked by git' : t.code === 1 || NOREPO.test(t.err) ? null : 'git could not be read'
+}

@@ -458,6 +458,28 @@ async function crossed(first, same = false) {
 await crossed('answer')
 await crossed('card')
 await crossed('card', true)
+// A git that cannot answer fails closed: a broken `.git` file writes no state; a root outside any
+// repository still writes one (no worktree to be linked to, nothing tracked).
+{
+  const tmp = mkdtempSync(join(tmpdir(), 'gtm-now-git-'))
+  try {
+    const broken = join(tmp, 'broken'), gtm = join(broken, '.gtm')
+    mkdirSync(gtm, { recursive: true })
+    writeFileSync(join(broken, '.git'), 'gitdir: /nonexistent/gtm-test\n')
+    const r = spawnSync(process.execPath, [script, '--root', gtm, '--state', join(gtm, 'state.json')], { cwd: broken, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp } })
+    if (r.status !== 3 || !/git could not be read/.test(r.stderr) || existsSync(join(gtm, 'state.json'))) errors.push(`broken .git: exit ${r.status}, stderr ${JSON.stringify(r.stderr.slice(0, 120))}, state written ${existsSync(join(gtm, 'state.json'))}`)
+    const bad = join(tmp, 'badindex'), bgtm = join(bad, '.gtm')
+    execFileSync('git', ['init', '-q', bad])
+    mkdirSync(bgtm)
+    writeFileSync(join(bad, '.git', 'index'), 'junk\n')
+    const b = spawnSync(process.execPath, [script, '--root', bgtm, '--state', join(bgtm, 'state.json')], { cwd: bad, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp } })
+    if (b.status !== 3 || !/git could not be read/.test(b.stderr) || existsSync(join(bgtm, 'state.json'))) errors.push(`unreadable index: exit ${b.status}, stderr ${JSON.stringify(b.stderr.slice(0, 120))}`)
+    const plain = join(tmp, 'plain', '.gtm')
+    mkdirSync(plain, { recursive: true })
+    const q = spawnSync(process.execPath, [script, '--root', plain, '--state', join(plain, 'state.json')], { cwd: join(tmp, 'plain'), encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp } })
+    if (![0, 1].includes(q.status) || !existsSync(join(plain, 'state.json'))) errors.push(`no repository: exit ${q.status}, stderr ${JSON.stringify(q.stderr.slice(0, 120))}, state written ${existsSync(join(plain, 'state.json'))}`)
+  } finally { rmSync(tmp, { recursive: true, force: true }) }
+}
 // Without --root: a usage error, nothing on stdout.
 {
   const r = spawnSync(process.execPath, [script], { encoding: 'utf8' })

@@ -2,7 +2,7 @@
 // mandate, state.json written, --copy.
 import { readFileSync, readdirSync, lstatSync, fstatSync, existsSync, writeFileSync, appendFileSync, renameSync, unlinkSync, openSync, closeSync, mkdirSync, constants } from 'node:fs'
 import { join, relative } from 'node:path'
-import { LABEL, LONG, label, git, root, now, slug, ledger, runs, facts, mine, story, epic, phase, eta, running, others, out, nul, text, small, sha, today, kind, linked } from './core.mjs'
+import { LABEL, LONG, label, git, root, now, slug, ledger, runs, facts, mine, story, epic, phase, eta, running, others, out, nul, text, small, sha, today, kind, linkedWhy, trackedWhy } from './core.mjs'
 import { mandate } from './mandate.mjs'
 import { decision, written } from './card.mjs'
 import { landed } from './landing.mjs'
@@ -62,8 +62,8 @@ export const state = () => ({
 // file is replaced by a rename, so a reader sees one whole file, and no temporary file stays.
 export function write(file) {
   const no = (why) => { console.error(`now-facts.mjs: state not written: ${why}`); return 3 }
-  if (linked(root) || linked(process.cwd())) return no('a linked worktree')
-  if (git(root, ['ls-files', '--error-unmatch', '--', 'state.json']) !== null) return no('tracked by git')
+  { const why = linkedWhy(); if (why) return no(why) }
+  { const why = trackedWhy('state.json'); if (why) return no(why) }
   let there = true
   try { lstatSync(file) } catch { there = false }
   if (there) {
