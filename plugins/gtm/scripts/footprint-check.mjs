@@ -42,7 +42,7 @@ const TELLS = {
 const ESC = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 }
 function headerPath(s) {
   s = s.replace(/\t$/, '')
-  if (!/^".*"$/.test(s)) return s
+  if (!(s.length > 1 && s.startsWith('"') && s.endsWith('"'))) return s
   const out = []
   for (let i = 1; i < s.length - 1; i++) {
     if (s[i] !== '\\') { const ch = String.fromCodePoint(s.codePointAt(i)); out.push(...Buffer.from(ch)); i += ch.length - 1; continue }
@@ -257,17 +257,21 @@ export function check({ repo = '.', config, base, pr } = {}) {
 
   if (pr) scanMessage(readFileSync(pr, 'utf8'), (i) => `PR line ${i + 1}`, ctx)
 
-  for (const f of git('diff', '--name-only', '--diff-filter=A', '--no-renames', `${baseRef}...HEAD`).split('\n').filter(Boolean)) {
+  for (const f of git('diff', '--name-only', '-z', '--diff-filter=A', '--no-renames', `${baseRef}...HEAD`).split('\0').filter(Boolean)) {
     scanLine(f, `file name ${f}`, 'name', ctx)
   }
 
   let file = null
   let n = 0
   let fenced = false
+  // A `+++ ` line is a header only between `diff --git` and the first `@@`: an added line that
+  // starts with `++ ` reads `+++ ` too and must stay content.
+  let header = false
   for (const l of git('diff', '--unified=0', '--no-color', '--no-ext-diff', '--no-renames', '--dst-prefix=b/', `${baseRef}...HEAD`).split('\n')) {
-    if (l.startsWith('+++ ')) { file = l === '+++ /dev/null' ? null : headerPath(l.slice(4)).slice(2); fenced = false; continue }
+    if (l.startsWith('diff --git ')) { header = true; continue }
+    if (header && l.startsWith('+++ ')) { file = l === '+++ /dev/null' ? null : headerPath(l.slice(4)).slice(2); fenced = false; continue }
     const h = l.match(/^@@ -\S+ \+(\d+)/)
-    if (h) { n = Number(h[1]); continue }
+    if (h) { n = Number(h[1]); header = false; continue }
     if (!file || !l.startsWith('+')) continue
     const text = l.slice(1)
     let scope = 'code'
@@ -290,8 +294,10 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   else {
     const { hits, notes } = result
     console.log(`footprint: ${hits.length} hit(s), ${notes.length} note(s) on ${result.branch} against ${result.base}`)
-    for (const h of hits) console.log(`hit   ${h.kind.padEnd(11)} ${h.where}  "${h.match}"  ${h.line}`)
-    for (const h of notes) console.log(`note  ${h.kind.padEnd(11)} ${h.where}  "${h.match}"  ${h.line}`)
+    // A file name or a line may hold control characters: escaped, so none forges a report line.
+    const esc = (x) => String(x).replace(/[\x00-\x1f\x7f\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
+    for (const h of hits) console.log(`hit   ${h.kind.padEnd(11)} ${esc(h.where)}  "${esc(h.match)}"  ${esc(h.line)}`)
+    for (const h of notes) console.log(`note  ${h.kind.padEnd(11)} ${esc(h.where)}  "${esc(h.match)}"  ${esc(h.line)}`)
   }
   process.exit(result.hits.length ? 1 : 0)
 }

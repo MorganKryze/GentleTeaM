@@ -6,9 +6,11 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
-- The footprint check reads an added file whose name holds a space or a quote: git writes such a
-  name with a trailing tab or C-quoted in the diff header, and the check took it whole, so writing
-  tells in `notes/my notes.md` or `notes/a"q.md` were missed.
+- The footprint check reads every added file name as written: git writes a name with a space with a
+  trailing tab, and one with a quote, a control character or a line separator C-quoted, in the diff
+  header; the check took that text whole, so writing tells in `notes/my notes.md` or `notes/a"q.md`
+  were missed. Added names are listed with `-z`, an added line starting with `++ ` is no longer read
+  as a header, and the text report escapes control characters in a name or a line.
 - Three guard pins get a twin that proves they bite: the security reviewer's default effort, and
   the absent-window wording in the entry skill and in the too-slow guide.
 - Two timing checks no longer fail on a loaded machine: the posture's agent-config bound is proven
