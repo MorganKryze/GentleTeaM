@@ -6,9 +6,11 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
-- A Fix ceiling given as an object or a list escalates saying its type, not `[object Object]`.
-- A shard of the facts test exits only once its result line is flushed: a long red line on a pipe
-  was cut, and the run read it as a shard with no line (4 of 4 shards on a 545 KB red output).
+- A Fix ceiling given as an object or a list escalates saying its type, never read as a number
+  (`[10]` read as 10, `{"toString": 1}` threw) nor said as `[object Object]`.
+- A shard of the facts test exits only once its result line is flushed, and the test only once its
+  red report is: a long red line on a pipe was cut, and the run read it as a shard with no line
+  (4 of 4 shards on a 545 KB red output).
 - The UI gate test removes its temp folder even when it crashes past its cleanup.
 
 ### Fixed

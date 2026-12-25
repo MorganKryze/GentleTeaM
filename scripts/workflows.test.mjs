@@ -199,6 +199,14 @@ const deliver = [
     log: ['Fix escalates to Feature: fix ceiling 2,5 files is not a number of files'],
   },
   {
+    name: 'fix: a list fixCeiling is said as a list, never read as its number',
+    args: { track: 'fix', fixCeiling: [10] },
+    reply: implementer(srcFiles(5), () => ok),
+    returns: { status: 'ESCALATE', reason: 'fix ceiling of type list is not a number of files', head: 'h0', files: srcFiles(5) },
+    dispatches: [implement()],
+    log: ['Fix escalates to Feature: fix ceiling of type list is not a number of files'],
+  },
+  {
     name: 'fix: an object fixCeiling is said by its type',
     args: { track: 'fix', fixCeiling: { n: 3 } },
     reply: implementer(srcFiles(1), () => ok),

@@ -527,5 +527,6 @@ await crossed('card', true)
   const r = spawnSync(process.execPath, [script], { encoding: 'utf8' })
   if (r.status !== 2 || r.stdout !== '') errors.push(`no --root: exit ${r.status}, stdout ${JSON.stringify(r.stdout)}`)
 }
-if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
+// Exit once the report is flushed: a long one cut on a pipe would hide its end.
+if (errors.length) await new Promise(() => process.stderr.write(`${errors.join('\n')}\n`, () => process.exit(1)))
 console.log(`now-facts: ${readdirSync(fixtures).length} scenarios and the delivery tail OK`)
