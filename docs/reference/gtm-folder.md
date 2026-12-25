@@ -226,9 +226,9 @@ nothing about it. GTM's facts script rewrites it with `state.json` after each ru
 fields you gave and recomputes the facts. It is never committed: GTM adds it to `.git/info/exclude`
 as it adds `state.json`. When a field is off the script writes nothing and GTM goes on with one
 Heads-up. While it writes, it holds `sheet.json.lock` beside the file and frees it after; a lock
-whose holder is gone, or one older than 30 seconds, is taken over. A run killed at the wrong moment
-can leave `sheet.json.lock` or a `sheet.json.lock.<pid>.stale` file: delete it when no GTM run is
-writing.
+older than 30 seconds, or whose holder is gone (as seen from the same process namespace), is taken
+over. A run killed at the wrong moment can leave `sheet.json.lock`, a `sheet.json.lock.<pid>.stale`
+or a `sheet.json.<pid>.tmp` file: delete it when no GTM run is writing.
 
 The fields you give come from two moments. `/gtm:init` shows the kind, purpose and users the
 sheet lacks as rows of its guesses table and writes them on your OK; a value it holds stays.

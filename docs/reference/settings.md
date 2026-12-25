@@ -176,9 +176,10 @@ uncommitted change or a changed line ends it, and the next check deletes a refus
 counts only as a local branch name. `paths` holds against that local branch only, which any
 session can move or merge into. GTM records a landing only on the branch `state.json` names for
 its slug, `<type>/<slug>` in letters, digits and `._/-`, and refuses any other. A project that
-tracks its GTM folder in git never lands: the branch carries changes to that folder, or a ledger
-not yet committed, so the check refuses it. Merging a docs landing redeploys the site wherever a
-workflow deploys on push; that deploy is your program's doing, not GTM's.
+tracks its GTM folder in git does not land in practice: each delivery writes its ledger, so the
+branch either carries that change or leaves the tree dirty, and the check refuses both. Merging a
+docs landing redeploys the site wherever a workflow deploys on push; that deploy is your
+program's doing, not GTM's.
 
 GTM cannot prove that you wrote the line, nor the CI. Your program keeps a fingerprint of each line
 you sign, outside the repository: the line's bytes from `- ` to its last character, line end
