@@ -522,6 +522,20 @@ await crossed('card', true)
     if (![0, 1].includes(q.status) || !existsSync(join(plain, 'state.json'))) errors.push(`no repository: exit ${q.status}, stderr ${JSON.stringify(q.stderr.slice(0, 120))}, state written ${existsSync(join(plain, 'state.json'))}`)
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
+// A slug's first card is renamed into place while waiting.json.lock is held: a preload wraps
+// fs.renameSync and records whether the lock exists at that moment.
+{
+  const tmp = mkdtempSync(join(tmpdir(), 'gtm-now-first-'))
+  try {
+    const repo = join(tmp, 'repo'), gtm = join(repo, '.gtm'), mark = join(tmp, 'locked')
+    cpSync(join(fixtures, 'card-d1', 'root'), gtm, { recursive: true })
+    for (const a of [['init', '-q', '-b', 'main'], ['checkout', '-q', '-b', 'feat/mandate']]) execFileSync('git', a, { cwd: repo })
+    const pre = join(tmp, 'pre.mjs')
+    writeFileSync(pre, `import fs, { existsSync, writeFileSync } from 'node:fs'\nimport { syncBuiltinESMExports } from 'node:module'\nconst rename = fs.renameSync\nfs.renameSync = (a, b) => { if (String(b).endsWith('waiting.json')) writeFileSync(${JSON.stringify(mark)}, String(existsSync(b + '.lock'))); return rename(a, b) }\nsyncBuiltinESMExports()\n`)
+    const r = spawnSync(process.execPath, ['--import', pathToFileURL(pre).href, script, '--root', gtm, '--now', new Date(NOW).toISOString(), '--card', 'mandate'], { cwd: repo, encoding: 'utf8', input: readFileSync(join(fixtures, 'card-d1', 'in.json')), env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', TZ: 'UTC' } })
+    if (!existsSync(mark) || readFileSync(mark, 'utf8') !== 'true') errors.push(`first card: written ${existsSync(mark) ? 'without' : 'never, exit ' + r.status + ' ' + r.stderr.slice(0, 120) + ','} the lock`)
+  } finally { rmSync(tmp, { recursive: true, force: true }) }
+}
 // Without --root: a usage error, nothing on stdout.
 {
   const r = spawnSync(process.execPath, [script], { encoding: 'utf8' })
