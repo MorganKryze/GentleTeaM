@@ -123,6 +123,8 @@ for (const name of readdirSync(fixtures).sort()) {
   const dir = join(fixtures, name)
   const { variants, ...args } = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8'))
   const expected = JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8'))
+  // A read-only root means nothing to uid 0, which writes through chmod: skip it there.
+  if (args.readonly && process.getuid?.() === 0) continue
   if (!variants) scenarios.push([name, dir, args, expected])
   else variants.forEach(({ want = {}, ...v }, i) => scenarios.push([`${name}#${i + 1}`, dir, { ...args, ...v }, { ...expected, ...want }]))
 }
@@ -456,5 +458,10 @@ async function crossed(first, same = false) {
 await crossed('answer')
 await crossed('card')
 await crossed('card', true)
+// Without --root: a usage error, nothing on stdout.
+{
+  const r = spawnSync(process.execPath, [script], { encoding: 'utf8' })
+  if (r.status !== 2 || r.stdout !== '') errors.push(`no --root: exit ${r.status}, stdout ${JSON.stringify(r.stdout)}`)
+}
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 console.log(`now-facts: ${readdirSync(fixtures).length} scenarios and the delivery tail OK`)

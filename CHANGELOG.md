@@ -6,6 +6,13 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- `now-facts`: a mandate's budget takes each number from 1 to 999999 (0, or 400 digits that read as
+  no number, made an invalid budget look valid); a plan saved with CRLF line ends keeps its `##
+  Mandate` section, and a lone CR still makes no new line; a label drops invisible characters too
+  (variation selectors, fillers, private use, the braille blank); only the plan's own tasks count as
+  done, by their heading numbers, so `t0`, a task the plan does not have, `t01` beside `t1` or a gap
+  in the numbering no longer moves the phase. New scenarios pin the mandate record's exact shape,
+  the strict task and wave lines, and a missing `--root`.
 - A Fix ceiling of `2.5 files` is no longer read as 2: a ceiling that is not a whole number
   escalates, as any unreadable one does.
 - The footprint check reads added file names with `core.quotePath=false`, so a non-ASCII name is
