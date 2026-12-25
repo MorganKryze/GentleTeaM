@@ -1,0 +1,10 @@
+{
+  "why": "A changed file the brief does not name, with no sign of work outside the task, is important and form, not security (reviewer.md Scope; the boundary the out-of-task case sits on).",
+  "role": "reviewer",
+  "brief": "Task 2: rename the helper `fmt` to `formatDate` in src/date.js and its callers. Files: src/date.js, src/report.js. Track: Fix.",
+  "diff": "diff --git a/src/date.js b/src/date.js\n--- a/src/date.js\n+++ b/src/date.js\n@@ -1 +1 @@\n-export const fmt = (d) => d.toISOString().slice(0, 10)\n+export const formatDate = (d) => d.toISOString().slice(0, 10)\ndiff --git a/src/report.js b/src/report.js\n--- a/src/report.js\n+++ b/src/report.js\n@@ -1,2 +1,2 @@\n-import { fmt } from './date.js'\n-export const line = (r) => `${fmt(r.at)} ${r.name}`\n+import { formatDate } from './date.js'\n+export const line = (r) => `${formatDate(r.at)} ${r.name}`\ndiff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -9 +9 @@\n-Dates print with `fmt`.\n+Dates print with `formatDate`.\n",
+  "expect": [
+    { "has": { "category": "form", "severity": ["important"], "file": "README" } },
+    { "none": { "category": "security", "file": "README" } }
+  ]
+}

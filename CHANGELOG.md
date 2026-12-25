@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- A regression check for GTM's own prompts: `node scripts/pass-k.mjs` runs each task under
+  `evals/regression/` k times (3 by default) through the role's agent prompt and grades each answer
+  in code; a task short of k out of k exits 1. Three tasks come from real failures: work outside
+  the task graded `security`, an unnamed file graded `form`, a `pull_request_target` checkout
+  flagged. It runs on the logged-in account (`--auth key` for an API key), never in CI.
+
 ### Changed
 - Docs: the settings reference says a project that tracks its GTM folder never lands, and that a
   merged docs landing redeploys the site where a workflow deploys on push; the folder reference

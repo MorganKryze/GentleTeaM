@@ -153,6 +153,7 @@ const TWINS = [
   { test: 'measure', file: script('measure'), from: "parts[1].startsWith('CLEAN')", to: "parts[1] === 'CLEAN'", says: 'all: got' },
   { test: 'methods', file: agent('reviewer'), from: 'Steelmanning [elicitation]', to: 'Steelman [elicitation]', says: 'reviewer' },
   { test: 'now-facts', file: script('now-facts/core'), from: 'return s.length % 2 ? s[m]', to: 'return s.length % 2 ? s[0]', says: 'want' },
+  { test: 'pass-k', file: 'scripts/pass-k.mjs', from: "if (e.has && !findings.some((f) => matches(f, e.has)))", to: "if (e.has && findings.some((f) => matches(f, e.has)))", says: 'grade: a matching finding' },
   { test: 'guards', file: 'plugins/gtm/workflows/deliver-task.js', from: "const SECURITY = 'high'", to: "const SECURITY = 'medium'", says: "lacks const SECURITY = 'high'" },
   { test: 'guards', file: 'plugins/gtm/skills/gtm/SKILL.md', from: '`limits at start: <w>', to: '`limits at start: 5h <w>', says: 'holds limits at start: 5h' },
   { test: 'guards', file: 'docs/guides/too-slow.md', from: '`limits 5h +12% 7d +3%`', to: '`limits 5h +<a>% 7d +<b>%`', says: 'holds limits 5h' },
