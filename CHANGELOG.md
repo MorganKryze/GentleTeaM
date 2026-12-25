@@ -22,6 +22,16 @@ versions follow [SemVer](https://semver.org/).
   a `.git` git does not read (a stray one, or one above a `GIT_CEILING_DIRECTORIES` folder) is named
   in the refusal. A root outside any repository still writes as before, also on another filesystem,
   where git stops at the mount point.
+- The footprint check reads every added file name as written: git writes a name with a space with a
+  trailing tab, and one with a quote, a control character or a line separator C-quoted, in the diff
+  header; the check took that text whole, so writing tells in `notes/my notes.md` or `notes/a"q.md`
+  were missed. Added names are listed with `-z`, an added line starting with `++ ` is no longer read
+  as a header, and the text report escapes control characters in a name or a line.
+- Three guard pins get a twin that proves they bite: the security reviewer's default effort, and
+  the absent-window wording in the entry skill and in the too-slow guide.
+- Two timing checks no longer fail on a loaded machine: the posture's agent-config bound is proven
+  by its result, not a clock, and the decision check's linear-time bound has margin over the old 16
+  s.
 
 ## [0.30.2] - 2026-12-25
 

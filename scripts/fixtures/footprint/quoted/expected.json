@@ -1,0 +1,9 @@
+{
+  "exit": 1,
+  "hits": [
+    "stock | notes/a\" .md:1 | leverage",
+    "stock | notes/b\t🚀.md:1 | delve",
+    "filler | notes/c\u0001.md:1 | basically"
+  ],
+  "notes": []
+}
