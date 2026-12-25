@@ -18,8 +18,8 @@ export function mandate(s, ledgerText = ledger) {
     body = buf === null ? null : buf.toString('utf8').replace(/^\uFEFF/, '')
   } catch { source = null }
   if (source === null) {
-    // A plan saved with CRLF line ends reads as with LF.
-    const plan = facts(s).plan, raw = plan ? small(join(root, 'plans', plan)) : null, t = raw === null ? null : unfenced(raw.replace(/\r\n?/g, '\n'))
+    // A plan saved with CRLF line ends reads as with LF; a lone CR stays inside its line.
+    const plan = facts(s).plan, raw = plan ? small(join(root, 'plans', plan)) : null, t = raw === null ? null : unfenced(raw.replace(/\r\n/g, '\n'))
     const m = t && t.match(/^## Mandate[ \t]*\n([\s\S]*?)(?=^#{1,6} |(?![\s\S]))/m)
     if (!m) return no(null, 'none')
     if (!/^> Source: \S/m.test(m[1])) return no('plan', 'source')

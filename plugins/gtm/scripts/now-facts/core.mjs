@@ -118,7 +118,8 @@ export function facts(s) {
   const lines = (read(progressFile) || '').split('\n').filter((l) => l.startsWith('- '))
   const latest = (dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir), { withFileTypes: true }).filter((d) => d.isFile() && named(d.name, s)).map((d) => d.name).sort().pop() : undefined)
   const plan = latest('plans'), spec = latest('specs')
-  const of = plan ? (readFileSync(join(root, 'plans', plan), 'utf8').match(/^### Task \d+\b/gm) || []).length || '?' : null
+  const heads = plan ? (readFileSync(join(root, 'plans', plan), 'utf8').match(/^### Task \d+\b/gm) || []).map((h) => `t${+h.slice(9)}`) : []
+  const of = plan ? heads.length || '?' : null
   const status = {}, events = []
   let phase = 'spec', unknown = false, paused = null, round = false
   // Two shapes orchestrators write, read strictly: `- task <n> · ` is task n's line, and
@@ -150,8 +151,9 @@ export function facts(s) {
     const name = { design: 'mockups', final: 'final review', fix: 'correction' }[step] || step
     events.push(`${name}: ${done ? 'done' : SAFE.test(word) || PHRASES.includes(word) ? word : '?'}`)
   }
-  // Only tasks 1 to `of` count: a `t0` or a task past the plan never moves the count.
-  const doneTasks = Object.entries(status).filter(([t, w]) => /^(CLEAN|GATED)$/.test(w) && (typeof of !== 'number' || (+t.slice(1) >= 1 && +t.slice(1) <= of))).length
+  // Only the plan's own tasks count, by their heading numbers: a `t0`, a task the plan does not
+  // have, or a gap in its numbering never moves the count.
+  const doneTasks = Object.entries(status).filter(([t, w]) => /^(CLEAN|GATED)$/.test(w) && (typeof of !== 'number' || heads.includes(t))).length
   if (phase === 'delivery' && typeof of === 'number' && doneTasks >= of) phase = 'final review'
   if (new RegExp(`^- \\d{4}-\\d\\d-\\d\\d · ${esc(s)} · run · shipped`, 'm').test(ledger)) phase = 'shipped'
   const task = phase !== 'delivery' ? null : typeof of === 'number' ? { n: doneTasks + 1, of } : '?'
