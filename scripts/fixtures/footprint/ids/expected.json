@@ -6,6 +6,7 @@
     "plan-id | spec/rules_spec.rb:4 | C8",
     "plan-id | spec/rules_spec.rb:5 | R2",
     "plan-id | src/notes.py:1 | C9",
+    "plan-id | src/notes.py:2 | C8",
     "plan-id | src/rules.js:1 | A1",
     "plan-id | src/rules.test.js:1 | T12",
     "plan-id | src/rules.test.js:3 | R3",
