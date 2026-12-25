@@ -51,6 +51,13 @@ The size check, `node plugins/gtm/scripts/size.mjs`, counts what GTM adds to eve
 fails above the budget. A change that must grow a description raises the budget in its own
 commit, saying why; the docs then state the new figure.
 
+Before a release that changes an agent, a skill or the model, run `node scripts/pass-k.mjs`. Each
+task under `evals/regression/` comes from a real failure and states what the answer must hold; it
+runs three times through the role's own prompt, on the account Claude Code is logged in with, and
+is graded in code. A task short of three out of three fails the run. Three tasks, nine runs: about
+45 s and $0.08 at Sonnet, low effort (December 2026). CI never runs it, since every run costs; a
+failure a prompt change must never bring back gets its own task.
+
 ## How do versions move?
 
 SemVer, in `plugins/gtm/.claude-plugin/plugin.json` only, never in the marketplace entry. Bump it
