@@ -12,6 +12,12 @@ versions follow [SemVer](https://semver.org/).
   the task graded `security`, an unnamed file graded `form`, a `pull_request_target` checkout
   flagged. It runs on the logged-in account (`--auth key` for an API key), never in CI.
 
+### Changed
+- Docs: the settings reference says a project that tracks its GTM folder never lands, and that a
+  merged docs landing redeploys the site where a workflow deploys on push; the folder reference
+  names the sheet's lock and the leftovers a killed run can leave; the run view template names
+  the sheet switch and says a `stored` or `off` refusal has no field to fix.
+
 ### Fixed
 - A slug's first decision card is written under the card lock too: its folder is made before the
   lock is taken, where it was made after, unlocked. The held-lock message names a card or an
