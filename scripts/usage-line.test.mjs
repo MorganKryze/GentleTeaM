@@ -225,6 +225,15 @@ try {
     const t = Date.now(), r = spawnSync(process.execPath, [script, '--breadcrumb', '--quiet'], { input: status(p.b, 'f1-status.json'), encoding: 'utf8', timeout: 5000, env: { ...process.env, CLAUDE_CONFIG_DIR: p.b.config } })
     check('progress lang hostile', r.stdout === 'run-state ▰▰▱ 2/3 · M 1/3 · waits for your go\n' && Date.now() - t < 3000, `${Date.now() - t} ms ${JSON.stringify(r.stdout)}`)
   }
+  { // The line is cut by code points, never inside an emoji; line separators never reach it.
+    const o = line({ slug: 'a' + '🚀'.repeat(100) }).split('\n')[0]
+    check('progress cut by code points', [...o].length <= 80 && !/\uFFFD|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(o), JSON.stringify(o))
+    const p = line({ slug: 'run\u2029-state\u2028' }).split('\n')[0]
+    check('progress strips line separators', p.startsWith('run-state ') && !/[\u2028\u2029]/.test(p), JSON.stringify(p))
+    // config.yml is read in its first 64 KiB only: a language line past it is never read.
+    const far = line({}, '# x\n'.repeat(17000) + 'language:\n  human: fr\n')
+    check('progress config past 64 KiB unread', far === 'run-state ▰▰▱ 2/3 · M 1/3 · waits for your go\nOLD\n', JSON.stringify(far))
+  }
   for (const kind of ['decision', null]) {
     const o = line({ waiting: { kind } })
     check(`progress answer ${kind}`, o === 'run-state ▰▰▱ 2/3 · M 1/3 · attend ta réponse\nOLD\n', JSON.stringify(o))

@@ -59,6 +59,9 @@ const DOC_FILE = /\.(?:md|mdx|markdown|txt|rst|adoc)$/i
 const PLAN_ID = /(?<![A-Za-z0-9])[ACDRT]\d{1,2}(?![A-Za-z0-9])/
 const TEST_NAME = /\b(?:it|test|describe|context|specify)(?:\.\w+){0,4}\s*(?:\(\s*)?['"`]|\.Run\(\s*"|\bdef test_|\bfunc Test/
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#(?!!)|<!--|--|;)/
+// For plan-id notes only, a `#` opens a comment only before a space, another `#` or the line's
+// end: `#define`, a CSS `#id` and Rust's `#[...]` are code. Prose tells still read any `#` line.
+const ID_COMMENT = /^\s*(?:\/\/|\/\*|\*|#(?=[\s#]|$)|<!--|--|;)/
 const MODIFIERS = new Set(['only', 'skip', 'todo', 'each', 'concurrent', 'failing', 'fails', 'sequential', 'serial', 'parallel', 'fixme', 'slow', 'step', 'describe'])
 
 function parseArgs(argv) {
@@ -200,7 +203,7 @@ function bulletNotes(lines, whereOf, ctx) {
 // label or the name of the first test the line opens; null when it opens none. An each test
 // opens on its table, a code value: its label is the quoted text after the table.
 function idText(text) {
-  if (COMMENT_LINE.test(text)) return text
+  if (ID_COMMENT.test(text)) return text
   for (const m of text.matchAll(new RegExp(TEST_NAME, 'g'))) {
     if (m[0][0] !== '.' && text[m.index - 1] === '.') continue
     const chain = m[0].match(/^\w+((?:\.\w+)*)/)?.[1]

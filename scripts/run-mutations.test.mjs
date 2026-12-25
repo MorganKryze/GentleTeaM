@@ -4,7 +4,8 @@
 // the ledger template, deliver's progress line and tune state the segment, the field, the signal,
 // the pinned switch phrases (P6) and the Gates line. The `paths` segment after `limits` (spec
 // A22, A24, A25) leaves the `eta` as it is; the template states it, its old-line reading and the
-// `escape` kind; the retro reads both per path; init proposes the review paths. Runs now-facts.mjs in a throwaway root,
+// `escape` kind; the retro reads both per path; init proposes the review paths. Runs now-facts.mjs
+// in a throwaway root,
 // removed after the run. Run by scripts/validate.mjs. No dependencies.
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
