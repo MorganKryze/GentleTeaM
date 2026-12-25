@@ -237,7 +237,7 @@ try {
     const o = line({ waiting: null, eta: { clock: c } })
     check(`progress clock ${JSON.stringify(c)}`, o === `run-state ▰▰▱ 2/3 · M 1/3${tail}\nOLD\n`, JSON.stringify(o))
   }
-  for (const m of [{ n: 4, of: 3 }, { n: 0, of: 3 }, { n: '1', of: 3 }, { n: 1, of: null }, []]) {
+  for (const m of [{ n: 4, of: 3 }, { n: 0, of: 3 }, { n: '1', of: 3 }, { n: 1, of: null }, [], { n: 1, of: 1e21 }, { n: 1.5, of: 3 }]) {
     const o = line({ milestone: m })
     check(`progress milestone ${JSON.stringify(m)}`, o === 'run-state ▰▰▱ 2/3 · attend ton go\nOLD\n', JSON.stringify(o))
   }

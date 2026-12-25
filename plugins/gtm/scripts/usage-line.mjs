@@ -92,7 +92,7 @@ function progress(s, root) {
     line += ` ${bar} ${done}/${steps.length}`
   }
   const m = s.milestone
-  if (Number.isInteger(m?.n) && Number.isInteger(m?.of) && m.n >= 1 && m.n <= m.of) line += ` · M ${m.n}/${m.of}`
+  if (Number.isSafeInteger(m?.n) && Number.isSafeInteger(m?.of) && m.n >= 1 && m.n <= m.of) line += ` · M ${m.n}/${m.of}`
   const wait = s.waiting, phase = s.phase
   const what = wait !== null && typeof wait === 'object' && !Array.isArray(wait) ? (wait.kind === 'go' ? w.go : w.answer)
     : PHASES.includes(phase) ? w[phase] : null

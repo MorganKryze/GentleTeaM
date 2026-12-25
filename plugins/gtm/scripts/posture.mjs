@@ -92,20 +92,20 @@ for (const { file, text } of workflows) {
     if (blankOrComment(lines[k])) continue
     if (/^\S/.test(lines[k])) break
     if (ind === null) ind = indent(lines[k])
-    const key = indent(lines[k]) === ind && /^\s*([\w-]+):\s*(#.*)?$/.exec(lines[k])
+    const key = indent(lines[k]) === ind && /^\s*(["']?)([\w-]+)\1:\s*(#.*)?$/.exec(lines[k])
     if (!key) continue
     let end = k + 1
     while (end < lines.length && (blankOrComment(lines[end]) || indent(lines[end]) > ind)) end++
     const body = lines.slice(k + 1, end).filter((b) => !blankOrComment(b))
     const prop = body.length ? indent(body[0]) : 0
     const named = body.find((b) => indent(b) === prop && /^\s*name:/.test(b))
-    const name = named ? uncomment(named).replace(/^\s*name:\s*/, '').replace(/^["']|["']$/g, '').trim() : key[1]
+    const name = named ? uncomment(named).replace(/^\s*name:\s*/, '').replace(/^["']|["']$/g, '').trim() : key[2]
     // A job its `if:` keeps off pull requests never runs as their check.
     const cond = body.find((b) => indent(b) === prop && /^\s*if:/.test(b)) || ''
     const offPr = /event_name\s*==\s*['"]push['"]|event_name\s*!=\s*['"]pull_request['"]|github\.ref\s*==/.test(cond)
     // Matched against the required checks by its name; printed by its file and key, never its
     // free text, so the same key in two workflows stays two gaps.
-    if (!name.includes('${{') && !offPr) prJobs.push({ name, key: key[1], file })
+    if (!name.includes('${{') && !offPr) prJobs.push({ name, key: key[2], file })
   }
 }
 

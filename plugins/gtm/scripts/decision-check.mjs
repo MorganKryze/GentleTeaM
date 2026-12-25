@@ -43,7 +43,7 @@ const cells = (l) => l.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split
 const tables = (block) => {
   const found = []
   for (let i = 0; i + 1 < block.length; i++) {
-    if (!isRow(block[i]) || !/^[\s|:-]*-[\s|:-]*$/.test(block[i + 1])) continue
+    if (!isRow(block[i]) || !/^[\s|:]*-[\s|:-]*$/.test(block[i + 1])) continue
     let end = i + 2
     while (end < block.length && isRow(block[end])) end++
     found.push({ at: i, head: cells(block[i]), rows: block.slice(i + 2, end).map(cells) })
