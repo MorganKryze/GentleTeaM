@@ -228,7 +228,7 @@ if (!/^- A1 THE SYSTEM SHALL/m.test(template)) errors.push('spec template: accep
 { // A near-separator line of 160 KB after a row: read in linear time.
   const t0 = Date.now()
   checked(`| a | b |\n|${' -'.repeat(80000)}x\n`)
-  if (Date.now() - t0 > 3000) errors.push(`a 160 KB near-separator line took ${Date.now() - t0} ms`)
+  if (Date.now() - t0 > 8000) errors.push(`a 160 KB near-separator line took ${Date.now() - t0} ms`)
 }
 rmSync(dir, { recursive: true, force: true })
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }

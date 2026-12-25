@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The footprint check reads an added file whose name holds a space or a quote: git writes such a
+  name with a trailing tab or C-quoted in the diff header, and the check took it whole, so writing
+  tells in `notes/my notes.md` or `notes/a"q.md` were missed.
+- Three guard pins get a twin that proves they bite: the security reviewer's default effort, and
+  the absent-window wording in the entry skill and in the too-slow guide.
+- Two timing checks no longer fail on a loaded machine: the posture's agent-config bound is proven
+  by its result, not a clock, and the decision check's linear-time bound has margin over the old 16
+  s.
+
 ## [0.30.2] - 2026-12-25
 
 ### Fixed

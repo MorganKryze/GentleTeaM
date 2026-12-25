@@ -37,6 +37,20 @@ const TELLS = {
   stock: String.raw`\b(?:delv(?:e|es|ed|ing)|seamless(?:ly)?|robust(?:ly|ness)?|leverag(?:e|es|ed|ing)|comprehensive|game[- ]changer|streamlin(?:e|es|ed|ing)|cutting[- ]edge|state[- ]of[- ]the[- ]art|empower(?:s|ed|ing)?|tapestry|testament to|it(?:'s| is) worth noting|in today's|ever[- ]evolving|harness(?:es|ed|ing)? the power|plays? a (?:crucial|pivotal|vital) role|pivotal|a myriad of|in conclusion)\b`,
   filler: String.raw`\b(?:basically|essentially|actually|arguably|needless to say|it should be noted|it is important to note|in order to|(?:might|could|may) potentially|it seems that)\b`,
 }
+// A diff header's path as git writes it: a trailing tab after a name with a space, C-quoted
+// (`"b/a\\"q.md"`, octal bytes) when it holds a quote, a backslash or a control character.
+const ESC = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 }
+function headerPath(s) {
+  s = s.replace(/\t$/, '')
+  if (!/^".*"$/.test(s)) return s
+  const out = []
+  for (let i = 1; i < s.length - 1; i++) {
+    if (s[i] !== '\\') { const ch = String.fromCodePoint(s.codePointAt(i)); out.push(...Buffer.from(ch)); i += ch.length - 1; continue }
+    const o = /^[0-7]{3}/.exec(s.slice(i + 1))
+    if (o) { out.push(parseInt(o[0], 8)); i += 3 } else { out.push(ESC[s[i + 1]] ?? s.charCodeAt(i + 1)); i++ }
+  }
+  return Buffer.from(out).toString('utf8')
+}
 const DOC_FILE = /\.(?:md|mdx|markdown|txt|rst|adoc)$/i
 // A spec or plan id standing alone (A1, D2, R3, C7, T12), in a comment or a test name of a code
 // file: a note only, since a cell, a note or a code can look the same. On a code line only the
@@ -251,7 +265,7 @@ export function check({ repo = '.', config, base, pr } = {}) {
   let n = 0
   let fenced = false
   for (const l of git('diff', '--unified=0', '--no-color', '--no-ext-diff', '--no-renames', '--dst-prefix=b/', `${baseRef}...HEAD`).split('\n')) {
-    if (l.startsWith('+++ ')) { file = l === '+++ /dev/null' ? null : l.slice(6); fenced = false; continue }
+    if (l.startsWith('+++ ')) { file = l === '+++ /dev/null' ? null : headerPath(l.slice(4)).slice(2); fenced = false; continue }
     const h = l.match(/^@@ -\S+ \+(\d+)/)
     if (h) { n = Number(h[1]); continue }
     if (!file || !l.startsWith('+')) continue
