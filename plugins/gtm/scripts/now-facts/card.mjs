@@ -3,7 +3,7 @@
 import { readSync, statSync, lstatSync, writeFileSync, renameSync, unlinkSync, openSync, closeSync, mkdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { isatty } from 'node:tty'
-import { OPTIONS, git, opt, root, now, slug, facts, small, kind, linked } from './core.mjs'
+import { OPTIONS, git, opt, root, now, slug, facts, small, kind, linkedWhy, trackedWhy } from './core.mjs'
 import { mandate } from './mandate.mjs'
 import { Refused, refuse, at, txt, orNull, upTo, iso, int, list, exact, KINDS, KEYS, names, moduleOf, answerOf, SESSION, RISKS, piece } from './checks.mjs'
 import { lockTake, LOCK, lockFree } from './lock.mjs'
@@ -158,9 +158,9 @@ export function cardFile(s, answering) {
   let folder = false
   try { folder = statSync(root).isDirectory() } catch {}
   if (!folder) return no3('the root is not a folder')
-  if (linked(root) || linked(process.cwd())) return no3('a linked worktree')
+  { const why = linkedWhy(); if (why) return no3(why) }
   for (const [d, k] of [[join(root, 'reports'), 'dir'], [dir, 'dir'], [file, 'file']]) if (![null, k].includes(kind(d))) return no3(`${relative(root, d)} is not a ${k === 'dir' ? 'folder' : 'file'}`)
-  if (git(root, ['ls-files', '--error-unmatch', '--', relative(root, file)]) !== null) return no3('tracked by git')
+  { const why = trackedWhy(relative(root, file)); if (why) return no3(why) }
   const drop = () => { if (!answering && kind(file) === 'file') unlinkSync(file) }
   const stamp = new Date(now).toISOString(), given = input(), lock = `${file}.lock`
   // A card or an answer holds waiting.json.lock, made exclusively, from the read or the check to

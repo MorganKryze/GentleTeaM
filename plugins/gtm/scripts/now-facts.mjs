@@ -13,7 +13,8 @@
 // ledger; that text is stripped and cut there and never printed), and, with --mandate <slug>
 // --copy <file>, the mandate file and its ledger record. Writing the state, it refuses with exit 3
 // in a linked worktree, over a tracked file or over a file that is not a JSON object with an
-// integer `v`.
+// integer `v`. Every writer refuses with exit 3 too when git cannot answer (a damaged `.git`, an
+// unreadable index, git missing): an unread git never reads as "not linked, not tracked".
 // With --mandate <slug> it prints only whether that slug's mandate is valid, its source, why not
 // and its budget: reports/<slug>/mandate.md when it exists, valid or not, else the plan's
 // `## Mandate` section; valid with `- done when: <text>` and `- decides alone: reversible`, each

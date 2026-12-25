@@ -458,6 +458,70 @@ async function crossed(first, same = false) {
 await crossed('answer')
 await crossed('card')
 await crossed('card', true)
+// A git that cannot answer fails closed: a broken `.git` file writes no state; a root outside any
+// repository still writes one (no worktree to be linked to, nothing tracked).
+{
+  const tmp = mkdtempSync(join(tmpdir(), 'gtm-now-git-'))
+  try {
+    const broken = join(tmp, 'broken'), gtm = join(broken, '.gtm')
+    mkdirSync(gtm, { recursive: true })
+    writeFileSync(join(broken, '.git'), 'gitdir: /nonexistent/gtm-test\n')
+    const r = spawnSync(process.execPath, [script, '--root', gtm, '--state', join(gtm, 'state.json')], { cwd: broken, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp } })
+    if (r.status !== 3 || !/git could not be read/.test(r.stderr) || existsSync(join(gtm, 'state.json'))) errors.push(`broken .git: exit ${r.status}, stderr ${JSON.stringify(r.stderr.slice(0, 120))}, state written ${existsSync(join(gtm, 'state.json'))}`)
+    const bad = join(tmp, 'badindex'), bgtm = join(bad, '.gtm')
+    execFileSync('git', ['init', '-q', bad])
+    mkdirSync(bgtm)
+    writeFileSync(join(bad, '.git', 'index'), 'junk\n')
+    const b = spawnSync(process.execPath, [script, '--root', bgtm, '--state', join(bgtm, 'state.json')], { cwd: bad, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp } })
+    if (b.status !== 3 || !/git could not be read/.test(b.stderr) || existsSync(join(bgtm, 'state.json'))) errors.push(`unreadable index: exit ${b.status}, stderr ${JSON.stringify(b.stderr.slice(0, 120))}`)
+    // A damaged `.git` folder (an empty HEAD) reads as no repository to git: refused, not written.
+    const hollow = join(tmp, 'hollow'), hgtm = join(hollow, '.gtm')
+    execFileSync('git', ['init', '-q', hollow])
+    mkdirSync(hgtm)
+    writeFileSync(join(hollow, '.git', 'HEAD'), '')
+    const h = spawnSync(process.execPath, [script, '--root', hgtm, '--state', join(hgtm, 'state.json')], { cwd: hollow, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp } })
+    if (h.status !== 3 || !/git could not be read/.test(h.stderr) || existsSync(join(hgtm, 'state.json'))) errors.push(`empty HEAD: exit ${h.status}, stderr ${JSON.stringify(h.stderr.slice(0, 120))}`)
+    // A sound root run from a folder in a broken worktree: refused by the linked-worktree guard.
+    const sound = join(tmp, 'sound'), sgtm = join(sound, '.gtm')
+    execFileSync('git', ['init', '-q', sound])
+    mkdirSync(sgtm)
+    const k = spawnSync(process.execPath, [script, '--root', sgtm, '--state', join(sgtm, 'state.json')], { cwd: broken, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp } })
+    if (k.status !== 3 || !/git could not be read/.test(k.stderr) || existsSync(join(sgtm, 'state.json'))) errors.push(`cwd in a broken worktree: exit ${k.status}, stderr ${JSON.stringify(k.stderr.slice(0, 120))}`)
+    // Git missing from PATH: refused, saying so.
+    const g = spawnSync(process.execPath, [script, '--root', sgtm, '--state', join(sgtm, 'state.json')], { cwd: sound, encoding: 'utf8', env: { ...process.env, PATH: '/nonexistent' } })
+    if (g.status !== 3 || !/git not found/.test(g.stderr)) errors.push(`no git: exit ${g.status}, stderr ${JSON.stringify(g.stderr.slice(0, 120))}`)
+    // Outside any repository on another filesystem, git stops at the mount point: still none, written.
+    const fake = join(tmp, 'bin'), mount = join(tmp, 'mount', '.gtm')
+    mkdirSync(fake); mkdirSync(mount, { recursive: true })
+    writeFileSync(join(fake, 'git'), "#!/bin/sh\necho 'fatal: not a git repository (or any parent up to mount point /x)' >&2\necho 'Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).' >&2\nexit 128\n")
+    chmodSync(join(fake, 'git'), 0o755)
+    const mp = spawnSync(process.execPath, [script, '--root', mount, '--state', join(mount, 'state.json')], { cwd: join(tmp, 'mount'), encoding: 'utf8', env: { ...process.env, PATH: `${fake}:/usr/bin:/bin` } })
+    if (![0, 1].includes(mp.status) || !existsSync(join(mount, 'state.json'))) errors.push(`mount point, no repository: exit ${mp.status}, stderr ${JSON.stringify(mp.stderr.slice(0, 120))}`)
+    // Links: the walk follows the real path, as git does. A damaged repository reached through a
+    // link is refused; a plain folder reached through a link inside a sound repository writes.
+    const env0 = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp }
+    const dmg = join(tmp, 'dmg'), out = join(tmp, 'out')
+    execFileSync('git', ['init', '-q', dmg])
+    mkdirSync(join(dmg, 'sub', '.gtm'), { recursive: true }); mkdirSync(out)
+    writeFileSync(join(dmg, '.git', 'HEAD'), '')
+    symlinkSync(join(dmg, 'sub'), join(out, 'link'))
+    const l1 = spawnSync(process.execPath, [script, '--root', join(out, 'link', '.gtm'), '--state', join(out, 'link', '.gtm', 'state.json')], { cwd: out, encoding: 'utf8', env: env0 })
+    if (l1.status !== 3 || existsSync(join(dmg, 'sub', '.gtm', 'state.json'))) errors.push(`damaged repository through a link: exit ${l1.status}, stderr ${JSON.stringify(l1.stderr.slice(0, 120))}`)
+    const r2 = join(tmp, 'r2'), far = join(tmp, 'far')
+    execFileSync('git', ['init', '-q', r2])
+    mkdirSync(join(far, '.gtm'), { recursive: true })
+    symlinkSync(far, join(r2, 'link'))
+    const l2 = spawnSync(process.execPath, [script, '--root', join(r2, 'link', '.gtm'), '--state', join(r2, 'link', '.gtm', 'state.json')], { cwd: far, encoding: 'utf8', env: env0 })
+    if (![0, 1].includes(l2.status) || !existsSync(join(far, '.gtm', 'state.json'))) errors.push(`plain folder through a link: exit ${l2.status}, stderr ${JSON.stringify(l2.stderr.slice(0, 120))}`)
+    // A root that is not a folder is not "git not found".
+    const nf = spawnSync(process.execPath, [script, '--root', join(tmp, 'nowhere', '.gtm'), '--state', join(tmp, 'nowhere', '.gtm', 'state.json')], { cwd: tmp, encoding: 'utf8', env: env0 })
+    if (/git not found/.test(nf.stderr)) errors.push(`a missing root said git not found: ${JSON.stringify(nf.stderr.slice(0, 120))}`)
+    const plain = join(tmp, 'plain', '.gtm')
+    mkdirSync(plain, { recursive: true })
+    const q = spawnSync(process.execPath, [script, '--root', plain, '--state', join(plain, 'state.json')], { cwd: join(tmp, 'plain'), encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: tmp } })
+    if (![0, 1].includes(q.status) || !existsSync(join(plain, 'state.json'))) errors.push(`no repository: exit ${q.status}, stderr ${JSON.stringify(q.stderr.slice(0, 120))}, state written ${existsSync(join(plain, 'state.json'))}`)
+  } finally { rmSync(tmp, { recursive: true, force: true }) }
+}
 // Without --root: a usage error, nothing on stdout.
 {
   const r = spawnSync(process.execPath, [script], { encoding: 'utf8' })

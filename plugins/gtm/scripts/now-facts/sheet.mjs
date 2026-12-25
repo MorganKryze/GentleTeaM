@@ -2,7 +2,7 @@
 // sheet written under the lock.
 import { statSync, lstatSync, existsSync, realpathSync, writeFileSync, renameSync, unlinkSync, openSync, closeSync } from 'node:fs'
 import { join, sep } from 'node:path'
-import { SAFE, git, root, now, stories, slug, facts, mine, next, out, nul, text, small, today, kind, linked } from './core.mjs'
+import { SAFE, git, root, now, stories, slug, facts, mine, next, out, nul, text, small, today, kind, linkedWhy, trackedWhy } from './core.mjs'
 import { Refused, refuse, at, BAD, txt, orNull, upTo, int, list, exact, quoted, moduleOf } from './checks.mjs'
 import { lockTake, LOCK, lockFree } from './lock.mjs'
 import { input, written } from './card.mjs'
@@ -155,9 +155,9 @@ export function sheet(stepping) {
   let folder = false
   try { folder = statSync(root).isDirectory() } catch {}
   if (!folder) return no3('the root is not a folder')
-  if (linked(root) || linked(process.cwd())) return no3('a linked worktree')
+  { const why = linkedWhy(); if (why) return no3(why) }
   if (![null, 'file'].includes(kind(file))) return no3('sheet.json is not a file')
-  if (git(root, ['ls-files', '--error-unmatch', '--', 'sheet.json']) !== null) return no3('tracked by git')
+  { const why = trackedWhy('sheet.json'); if (why) return no3(why) }
   const given = stepping ? input() : {}, lock = `${file}.lock`
   let ino = null
   for (let tries = stepping ? 20 : 1, reclaims = 1; ; ) {
