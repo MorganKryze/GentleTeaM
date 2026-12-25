@@ -12,8 +12,6 @@ versions follow [SemVer](https://semver.org/).
   red report is: a long red line on a pipe was cut, and the run read it as a shard with no line
   (4 of 4 shards on a 545 KB red output).
 - The UI gate test removes its temp folder even when it crashes past its cleanup.
-
-### Fixed
 - `now-facts` no longer writes the state, a card, a landing or the sheet when git cannot answer: a
   broken `.git` file, a damaged `.git` folder (an empty `HEAD`), an unreadable index or a refused
   `safe.directory` exit 3 with `git could not be read`, and git missing from PATH with `git not
