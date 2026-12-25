@@ -167,13 +167,15 @@ export function cardFile(s, answering) {
   // the rename or the delete, as the sheet step holds sheet.json.lock (the same wait, the same
   // stale reclaim): of two answers at once the second reads the card the first answered and is
   // refused `answered`; an answer after a new card reads that card's id and `asked` and is refused
-// `id`, also when the new card keeps the id.
+  // `id`, also when the new card keeps the id. A slug's first card makes its folder first, so it
+  // is locked too.
   let ino = null
+  if (!answering && kind(dir) === null) try { mkdirSync(dir, { recursive: true }) } catch { return no3('the write failed, the card unchanged') }
   if (kind(dir) === 'dir') {
     for (let tries = 20, reclaims = 1; ; ) {
       try { if ((ino = lockTake(lock)) !== null) break } catch { return no3('the write failed, the card unchanged') }
       if (reclaims && lockFree(lock)) { reclaims--; continue }
-      if (--tries === 0) return no3(`waiting.json.lock is held; reclaimed once ${LOCK / 1000} s old, or remove it by hand when no answer is being written`)
+      if (--tries === 0) return no3(`waiting.json.lock is held; reclaimed once ${LOCK / 1000} s old, or remove it by hand when no card or answer is being written`)
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
     }
   }
