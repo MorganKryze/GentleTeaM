@@ -5,6 +5,8 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-26
+
 ### Added
 - A regression check for GTM's own prompts: `node scripts/pass-k.mjs` runs each task under
   `evals/regression/` k times (3 by default) through the role's agent prompt and grades each answer
