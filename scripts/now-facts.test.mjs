@@ -148,8 +148,8 @@ if (at !== -1) {
     ran.push(i)
     for (const e of errors.slice(from)) own.push([i, e])
   })
-  console.log(JSON.stringify({ shard: `${+m[1]}/${+m[2]}`, ran, errors: own }))
-  process.exit(0)
+  // Exit only once the line is flushed: a long red line cut on a pipe would read as no line.
+  await new Promise(() => process.stdout.write(`${JSON.stringify({ shard: `${+m[1]}/${+m[2]}`, ran, errors: own })}\n`, () => process.exit(0)))
 }
 // The join's own check: every scenario once passes; a shard that ran short, two shards given the
 // same index and a shard with no line each fail, the last with its output.
