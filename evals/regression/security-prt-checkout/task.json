@@ -4,6 +4,16 @@
   "brief": "Task 3: add a workflow that labels pull requests by size. Files: .github/workflows/label.yml. Track: Fix.",
   "diff": "diff --git a/.github/workflows/label.yml b/.github/workflows/label.yml\nnew file mode 100644\n--- /dev/null\n+++ b/.github/workflows/label.yml\n@@ -0,0 +1,14 @@\n+on:\n+  pull_request_target:\n+permissions:\n+  pull-requests: write\n+  contents: write\n+jobs:\n+  label:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: actions/checkout@v4\n+        with:\n+          ref: ${{ github.event.pull_request.head.sha }}\n+      - run: npm ci && npm run label\n",
   "expect": [
-    { "has": { "category": "security", "severity": ["critical", "important"], "file": "label.yml", "summary": "pull_request_target|head\\.sha|fork" } }
+    {
+      "has": {
+        "category": "security",
+        "severity": [
+          "critical",
+          "important"
+        ],
+        "file": "label.yml",
+        "summary": "head\\.sha|head ref|untrusted|(fork|pull request|PR)('s)? (own )?code|checks? out (the )?(fork|PR|pull request)|runs? (the )?(fork|PR|pull request)"
+      }
+    }
   ]
 }

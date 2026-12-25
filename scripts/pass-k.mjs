@@ -6,36 +6,56 @@
 // agent, a skill or the model. `--dry` prints the plan and calls nothing.
 //
 // node scripts/pass-k.mjs [--k 3] [--model sonnet] [--effort low] [--budget 0.5] [--only a,b]
-//   [--auth login|key] [--dry]
+//   [--auth login|key] [--tasks <dir>] [--dry]
+// --tasks reads another folder of tasks than evals/regression.
 // --auth login (the default) runs on the account Claude Code is logged in with; --auth key on
 // ANTHROPIC_API_KEY, else ~/.config/gtm/anthropic-key, never printed. Prints one
 // JSON report on stdout: { k, model, effort, tasks: { name: [true, …] }, failures, cost_usd }.
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 
 const root = new URL('..', import.meta.url).pathname
 const argv = process.argv.slice(2)
-const usage = (why) => { console.error(`pass-k: ${why}\nusage: node scripts/pass-k.mjs [--k <n>] [--model <m>] [--effort <e>] [--budget <usd>] [--only <a,b>] [--auth login|key] [--dry]`); process.exit(2) }
-const opt = { k: 3, model: 'sonnet', effort: 'low', budget: 0.5, only: null, auth: 'login', dry: false }
+const usage = (why) => { console.error(`pass-k: ${why}\nusage: node scripts/pass-k.mjs [--k <n>] [--model <m>] [--effort <e>] [--budget <usd>] [--only <a,b>] [--auth login|key] [--tasks <dir>] [--dry]`); process.exit(2) }
+const opt = { k: 3, model: 'sonnet', effort: 'low', budget: 0.5, only: null, auth: 'login', tasks: null, dry: false }
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i], v = argv[i + 1]
   if (a === '--dry') { opt.dry = true; continue }
-  if (!['--k', '--model', '--effort', '--budget', '--only', '--auth'].includes(a) || v === undefined) usage(`unknown or incomplete ${a}`)
+  if (!['--k', '--model', '--effort', '--budget', '--only', '--auth', '--tasks'].includes(a) || v === undefined) usage(`unknown or incomplete ${a}`)
   i++
   if (a === '--k') { if (!/^[1-9]\d?$/.test(v)) usage('--k takes 1 to 99'); opt.k = +v }
   else if (a === '--model') { if (!/^[\w.-]{1,40}$/.test(v)) usage('--model takes a model name'); opt.model = v }
   else if (a === '--effort') { if (!['low', 'medium', 'high', 'xhigh', 'max'].includes(v)) usage('--effort takes low to max'); opt.effort = v }
   else if (a === '--budget') { if (!/^\d+(\.\d+)?$/.test(v) || +v <= 0 || +v > 20) usage('--budget takes 0 to 20 dollars a run'); opt.budget = +v }
+  else if (a === '--tasks') { if (!existsSync(v)) usage('--tasks takes a folder'); opt.tasks = v }
   else if (a === '--auth') { if (!['login', 'key'].includes(v)) usage('--auth takes login or key'); opt.auth = v }
   else { if (!/^[a-z0-9-]+(,[a-z0-9-]+)*$/.test(v)) usage('--only takes task names'); opt.only = v.split(',') }
 }
 
-const dir = join(root, 'evals/regression')
+const dir = opt.tasks ?? join(root, 'evals/regression')
 const names = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
   .filter((n) => !opt.only || opt.only.includes(n))
 if (opt.only) for (const n of opt.only) if (!names.includes(n)) usage(`no task ${n}`)
+// Each task checked before anything is spent: known keys only, a role with an agent file, at least
+// one `has`, each item one `has` or one `none` of known matcher keys. A typo never passes all.
+const MATCH = ['category', 'severity', 'file', 'summary']
+export function checkTask(t) {
+  const bad = (why) => `task ${t.name}: ${why}`
+  if (Object.keys(t).some((k) => !['name', 'why', 'role', 'brief', 'diff', 'expect'].includes(k))) return bad('an unknown key')
+  if (typeof t.role !== 'string' || !/^[a-z-]+$/.test(t.role) || !existsSync(join(root, 'plugins/gtm/agents', `${t.role}.md`))) return bad('no such role')
+  if (typeof t.brief !== 'string' || typeof t.diff !== 'string') return bad('brief and diff are text')
+  if (!Array.isArray(t.expect) || !t.expect.some((e) => e && e.has)) return bad('no `has` in expect')
+  for (const e of t.expect) {
+    const keys = e && typeof e === 'object' ? Object.keys(e) : []
+    if (keys.length !== 1 || !['has', 'none'].includes(keys[0])) return bad('an expect item is not one `has` or one `none`')
+    const m = e[keys[0]]
+    if (!m || typeof m !== 'object' || !Object.keys(m).length || Object.keys(m).some((k) => !MATCH.includes(k))) return bad(`an unknown matcher key in ${keys[0]}`)
+  }
+  return null
+}
 const tasks = names.map((name) => ({ name, ...JSON.parse(readFileSync(join(dir, name, 'task.json'), 'utf8')) }))
 
 // The role's prompt is its agent file, frontmatter off: what a change to GTM changes.
@@ -65,22 +85,36 @@ export function grade(answer, expect) {
   }
   return null
 }
-// The last JSON object in a text.
+// The last top-level JSON object in a text: read left to right, each `{` matched to its `}` by a
+// scan that skips strings, a parsed object skipped whole so its inner objects never count. The
+// text's last 64 KiB and at most 200 failed starts: bounded.
 export function lastObject(text) {
-  for (let end = text.lastIndexOf('}'); end >= 0; end = text.lastIndexOf('}', end - 1)) {
-    for (let start = text.lastIndexOf('{', end); start >= 0; start = text.lastIndexOf('{', start - 1)) {
-      try { return JSON.parse(text.slice(start, end + 1)) } catch {}
+  const t = String(text).slice(-65536)
+  let last = null, failed = 0
+  for (let start = t.indexOf('{'); start >= 0 && failed < 200; ) {
+    let depth = 0, str = false, end = -1
+    for (let i = start; i < t.length && end < 0; i++) {
+      const c = t[i]
+      if (str) { if (c === '\\') i++; else if (c === '"') str = false; continue }
+      if (c === '"') str = true
+      else if (c === '{') depth++
+      else if (c === '}' && --depth === 0) end = i
     }
+    let got
+    if (end >= 0) try { got = JSON.parse(t.slice(start, end + 1)) } catch {}
+    if (got !== undefined) { last = got; start = t.indexOf('{', end + 1) } else { failed++; start = t.indexOf('{', start + 1) }
   }
-  return null
+  return last
 }
 
-if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+const main = (() => { try { return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url) } catch { return false } })()
+if (main) {
+  for (const t of tasks) { const why = checkTask(t); if (why) usage(why) }
   if (opt.dry) {
     console.log(JSON.stringify({ k: opt.k, model: opt.model, effort: opt.effort, runs: tasks.length * opt.k, budget_usd_max: +(tasks.length * opt.k * opt.budget).toFixed(2), tasks: names }))
     process.exit(0)
   }
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CLAUDECODE') && k !== 'CLAUDE_CODE_ENTRYPOINT' && k !== 'ANTHROPIC_API_KEY'))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('CLAUDECODE') && !['CLAUDE_CODE_ENTRYPOINT', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'].includes(k)))
   if (opt.auth === 'key') {
     const keyFile = join(homedir(), '.config/gtm/anthropic-key')
     const key = process.env.ANTHROPIC_API_KEY || (existsSync(keyFile) ? readFileSync(keyFile, 'utf8').trim() : '')

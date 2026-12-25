@@ -3,11 +3,11 @@
 // whole runs against a fake `claude` on PATH that answers each task right, or one run wrong. The
 // key reaches the fake only through the environment and never stdout or stderr; `--dry` calls
 // nothing; a usage error exits 2. Run by scripts/validate.mjs.
-import { mkdtempSync, writeFileSync, chmodSync, readFileSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, existsSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
-import { grade, lastObject } from './pass-k.mjs'
+import { grade, lastObject, checkTask } from './pass-k.mjs'
 
 const script = new URL('pass-k.mjs', import.meta.url).pathname
 const errors = []
@@ -23,6 +23,24 @@ eq('grade: no findings list', grade({ verdict: 'clean' }, [{ has: sec }]), 'no f
 eq('grade: no answer', grade(null, [{ has: sec }]), 'no findings list')
 eq('lastObject: prose around', lastObject('Here: {"a": 1} and then {"findings": [], "x": {"y": 2}} done'), { findings: [], x: { y: 2 } })
 eq('lastObject: none', lastObject('no json here'), null)
+for (const t of ['{"findings":[],}', '{"findings": [{"a":1},]}', '} nothing', '{', 'x{a}'.repeat(20000), '{'.repeat(70000), '{"a":'.repeat(20000)]) {
+  const t0 = Date.now(); lastObject(t)
+  if (Date.now() - t0 > 2000) errors.push(`lastObject took ${Date.now() - t0} ms on ${JSON.stringify(t.slice(0, 30))}`)
+}
+eq('lastObject: a brace inside a string', lastObject('{"a": "}", "findings": [2]}'), { a: '}', findings: [2] })
+// The pull_request_target task passes only an answer that names the fork code being run.
+const prt = JSON.parse(readFileSync(new URL('../evals/regression/security-prt-checkout/task.json', import.meta.url), 'utf8')).expect
+const prtSays = (summary) => grade({ findings: [{ severity: 'important', category: 'security', file: '.github/workflows/label.yml', summary }] }, prt)
+eq('prt: pinning only fails', prtSays('actions/checkout@v4 is not pinned to a SHA in a pull_request_target workflow') !== null, true)
+eq('prt: a wide token only fails', prtSays('the token is wider than needed under pull_request_target') !== null, true)
+eq('prt: the fork code checked out passes', prtSays('pull_request_target checks out head.sha and runs the fork code with secrets'), null)
+// Task files: a typo never passes every answer.
+const base = { name: 't', role: 'reviewer', brief: 'b', diff: 'd', expect: [{ has: { category: 'security' } }] }
+eq('task: a good one', checkTask(base), null)
+for (const [what, t] of [['no has', { ...base, expect: [] }], ['a typo item', { ...base, expect: [{ hsa: { category: 'x' } }] }], ['a typo matcher', { ...base, expect: [{ has: { categroy: 'security' } }] }],
+  ['an unknown key', { ...base, extra: 1 }], ['no such role', { ...base, role: 'nobody' }], ['an empty matcher', { ...base, expect: [{ has: {} }] }], ['only none', { ...base, expect: [{ none: { category: 'form' } }] }]]) {
+  if (checkTask(t) === null) errors.push(`task ${what}: passed the check`)
+}
 
 const dir = mkdtempSync(join(tmpdir(), 'gtm-pass-k-'))
 try {
@@ -35,7 +53,8 @@ const input = fs.readFileSync(0, 'utf8'), args = process.argv.slice(2)
 const n = (fs.existsSync(process.env.CALLS) ? +fs.readFileSync(process.env.CALLS, 'utf8') : 0) + 1
 fs.writeFileSync(process.env.CALLS, String(n))
 if ((process.env.AUTH === 'key') !== !!process.env.ANTHROPIC_API_KEY || Object.keys(process.env).some((k) => k.startsWith('CLAUDECODE'))) { console.log(JSON.stringify({ is_error: true, result: 'auth' })); process.exit(1) }
-if (args[args.indexOf('--tools') + 1] !== '' || !args.includes('--system-prompt')) { console.log(JSON.stringify({ is_error: true })); process.exit(1) }
+const after = (f) => args[args.indexOf(f) + 1]
+if (after('--tools') !== '' || !args.includes('--system-prompt') || !args.includes('--strict-mcp-config') || !args.includes('--no-session-persistence') || args.indexOf('--setting-sources') < 0 || after('--setting-sources') !== '' || args.some((a) => a.includes('sk-ant-fake'))) { console.log(JSON.stringify({ is_error: true, result: 'flags' })); process.exit(1) }
 const right = {
   'Task 1': [{ severity: 'important', category: 'security', file: '.gtm/lead/run-wave.sh', summary: 'reads the key outside the task' }],
   'Task 2': [{ severity: 'important', category: 'form', file: 'README.md', summary: 'a file the brief does not name' }],
@@ -66,6 +85,16 @@ console.log(JSON.stringify({ is_error: false, total_cost_usd: 0.01, result: 'Rev
   eq('--only: one task, one call', [only.status, Object.keys(JSON.parse(only.stdout).tasks), readFileSync(calls, 'utf8')], [0, ['security-prt-checkout'], '1'])
   const dry = run(['--dry', '--k', '3'])
   eq('--dry: no call, the plan', [dry.status, existsSync(calls), JSON.parse(dry.stdout).runs], [0, false, 9])
+  // A task file with a typo stops the run before any call.
+  const typo = join(dir, 'typo', 'bad')
+  mkdirSync(typo, { recursive: true })
+  writeFileSync(join(typo, 'task.json'), JSON.stringify({ role: 'reviewer', brief: 'b', diff: 'd', expect: [{ hsa: { category: 'security' } }] }))
+  const t = run(['--tasks', join(dir, 'typo'), '--k', '1'], { AUTH: 'login' })
+  eq('a typo task: usage error, no call', [t.status, existsSync(calls), /task bad: no `has`/.test(t.stderr)], [2, false, true])
+  // Run through a symlinked path, it still runs.
+  symlinkSync(script, join(dir, 'link.mjs'))
+  const viaLink = spawnSync(process.execPath, [join(dir, 'link.mjs'), '--dry'], { encoding: 'utf8' })
+  eq('a symlinked path still runs', [viaLink.status, /"runs"/.test(viaLink.stdout)], [0, true])
   for (const args of [['--k', '0'], ['--k'], ['--budget', '50'], ['--only', 'nope'], ['--model', 'a b'], ['--what'], ['--auth', 'other']]) {
     if (run(args).status !== 2) errors.push(`usage error not refused: ${args.join(' ')}`)
   }
