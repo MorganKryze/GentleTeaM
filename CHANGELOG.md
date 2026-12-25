@@ -6,6 +6,13 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- A slug's first decision card is written under the card lock too: its folder is made before the
+  lock is taken, where it was made after, unlocked. The held-lock message names a card or an
+  answer, not an answer only.
+- New status-line tests pin the cut by code points (never half an emoji), the line separators
+  stripped from a slug and the 64 KiB read of `config.yml`.
+
+### Fixed
 - The footprint check's plan-id notes read a `#` as a comment only before a space, another `#` or
   the line's end: `#define C7`, a CSS `#C7` selector and Rust's `#[derive(D4)]` gave false notes.
   Writing tells still read every `#` line as prose.
