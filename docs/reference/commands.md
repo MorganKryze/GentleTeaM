@@ -76,7 +76,7 @@ four lines:
 - `- done when: <text>`: what must hold at the end (required).
 - `- decides alone: reversible` (required).
 - `- stops for: <text>`: cases you still want to be asked about (optional).
-- `- budget: <minutes> min, <tokens>k tokens` (optional).
+- `- budget: <minutes> min, <tokens>k tokens` (optional; each number from 1 to 999999).
 
 With `mandate=<file>`, the file is copied byte for byte to `reports/<slug>/mandate.md`. It wins over
 the plan's section and holds for that branch, resumes included, until you delete it.

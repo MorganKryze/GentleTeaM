@@ -14,7 +14,9 @@ export const PHASES = ['mockups', 'spec', 'plan', 'delivery', 'final review', 'c
 export const CI = { class: ['os', 'config', 'resources', 'timing', 'infra'], verdict: ['local', 'reproduced', 'flaky', 'not reproduced', 'not reproduced (gap)', 'not reproduced (cap)', 'none'],
   action: ['round', 'quarantine', 'rerun', 'hand', 'wait', 'config'] }
 export const safe = (s) => (typeof s === 'string' && SAFE.test(s) ? s : '?')
-export const label = (s, n = LABEL) => [...s.replace(/[\x00-\x1f\x7f-\x9f\p{Cf}\u2028\u2029]/gu, '').trim()].slice(0, n).join('')
+// Invisible characters go too: default-ignorable ones (variation selectors, fillers), private use
+// and the braille blank, so a label cannot hide text or look empty.
+export const label = (s, n = LABEL) => [...s.replace(/[\x00-\x1f\x7f-\x9f\p{Cf}\p{Default_Ignorable_Code_Point}\p{Co}\u2028\u2029\u2800]/gu, '').trim()].slice(0, n).join('')
 export const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : null)
 export const mtime = (f) => (existsSync(f) ? statSync(f).mtimeMs : null)
 // Optional locks off: git status then never takes index.lock nor rewrites a tree's index. Replace
@@ -116,7 +118,8 @@ export function facts(s) {
   const lines = (read(progressFile) || '').split('\n').filter((l) => l.startsWith('- '))
   const latest = (dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir), { withFileTypes: true }).filter((d) => d.isFile() && named(d.name, s)).map((d) => d.name).sort().pop() : undefined)
   const plan = latest('plans'), spec = latest('specs')
-  const of = plan ? (readFileSync(join(root, 'plans', plan), 'utf8').match(/^### Task \d+\b/gm) || []).length || '?' : null
+  const heads = plan ? (readFileSync(join(root, 'plans', plan), 'utf8').match(/^### Task \d+\b/gm) || []).map((h) => `t${+h.slice(9)}`) : []
+  const of = plan ? heads.length || '?' : null
   const status = {}, events = []
   let phase = 'spec', unknown = false, paused = null, round = false
   // Two shapes orchestrators write, read strictly: `- task <n> · ` is task n's line, and
@@ -148,7 +151,9 @@ export function facts(s) {
     const name = { design: 'mockups', final: 'final review', fix: 'correction' }[step] || step
     events.push(`${name}: ${done ? 'done' : SAFE.test(word) || PHRASES.includes(word) ? word : '?'}`)
   }
-  const doneTasks = Object.values(status).filter((w) => /^(CLEAN|GATED)$/.test(w)).length
+  // Only the plan's own tasks count, by their heading numbers: a `t0`, a task the plan does not
+  // have, or a gap in its numbering never moves the count.
+  const doneTasks = Object.entries(status).filter(([t, w]) => /^(CLEAN|GATED)$/.test(w) && (typeof of !== 'number' || heads.includes(t))).length
   if (phase === 'delivery' && typeof of === 'number' && doneTasks >= of) phase = 'final review'
   if (new RegExp(`^- \\d{4}-\\d\\d-\\d\\d · ${esc(s)} · run · shipped`, 'm').test(ledger)) phase = 'shipped'
   const task = phase !== 'delivery' ? null : typeof of === 'number' ? { n: doneTasks + 1, of } : '?'

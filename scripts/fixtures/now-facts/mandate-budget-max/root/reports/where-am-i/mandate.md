@@ -1,0 +1,3 @@
+- done when: x
+- decides alone: reversible
+- budget: 999999 min, 999999k tokens
