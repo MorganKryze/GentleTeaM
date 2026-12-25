@@ -346,11 +346,14 @@ if (path === 'code' && !triggers[SEC]) log('Review path code with the security r
 // data ground it stays a Fix, reviewed by the roles its review path calls for. A ceiling is a
 // whole number, or a text that starts with one (`3 files`); any other value escalates every Fix.
 const given = A.fixCeiling ?? 3
-const lead = typeof given === 'number' ? given : Number((String(given).match(/^\s*(\d+)\b(?![.,]\d)/) || [])[1])
+const lead = typeof given === 'number' ? given : typeof given !== 'string' ? NaN : Number((given.match(/^\s*(\d+)\b(?![.,]\d)/) || [])[1])
 const ceiling = Number.isSafeInteger(lead) && lead >= 0 ? lead : null
 function escalation(files, at) {
   if (A.track !== 'fix' || (ceiling !== null && files.length <= ceiling)) return null
-  const reason = ceiling === null ? `fix ceiling ${given} is not a number of files` : `${files.length} files > ${ceiling}`
+  // A ceiling that is not text or a number (an object, a list) is said by its type, never as
+  // `[object Object]`.
+  const said = typeof given === 'string' || typeof given === 'number' ? given : `of type ${Array.isArray(given) ? 'list' : typeof given}`
+  const reason = ceiling === null ? `fix ceiling ${said} is not a number of files` : `${files.length} files > ${ceiling}`
   log(`Fix escalates to Feature: ${reason}`)
   return { status: 'ESCALATE', reason, head: at, files }
 }

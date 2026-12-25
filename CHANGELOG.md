@@ -13,6 +13,12 @@ versions follow [SemVer](https://semver.org/).
   flagged. It runs on the logged-in account (`--auth key` for an API key), never in CI.
 
 ### Fixed
+- A Fix ceiling given as an object or a list escalates saying its type, never read as a number
+  (`[10]` read as 10, `{"toString": 1}` threw) nor said as `[object Object]`.
+- A shard of the facts test exits only once its result line is flushed, and the test only once its
+  red report is: a long red line on a pipe was cut, and the run read it as a shard with no line
+  (4 of 4 shards on a 545 KB red output).
+- The UI gate test removes its temp folder even when it crashes past its cleanup.
 - `now-facts` no longer writes the state, a card, a landing or the sheet when git cannot answer: a
   broken `.git` file, a damaged `.git` folder (an empty `HEAD`), an unreadable index or a refused
   `safe.directory` exit 3 with `git could not be read`, and git missing from PATH with `git not
@@ -21,6 +27,16 @@ versions follow [SemVer](https://semver.org/).
   a `.git` git does not read (a stray one, or one above a `GIT_CEILING_DIRECTORIES` folder) is named
   in the refusal. A root outside any repository still writes as before, also on another filesystem,
   where git stops at the mount point.
+- The footprint check reads every added file name as written: git writes a name with a space with a
+  trailing tab, and one with a quote, a control character or a line separator C-quoted, in the diff
+  header; the check took that text whole, so writing tells in `notes/my notes.md` or `notes/a"q.md`
+  were missed. Added names are listed with `-z`, an added line starting with `++ ` is no longer read
+  as a header, and the text report escapes control characters in a name or a line.
+- Three guard pins get a twin that proves they bite: the security reviewer's default effort, and
+  the absent-window wording in the entry skill and in the too-slow guide.
+- Two timing checks no longer fail on a loaded machine: the posture's agent-config bound is proven
+  by its result, not a clock, and the decision check's linear-time bound has margin over the old 16
+  s.
 
 ## [0.30.2] - 2026-12-25
 
