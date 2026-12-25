@@ -10,8 +10,10 @@ versions follow [SemVer](https://semver.org/).
   broken `.git` file, a damaged `.git` folder (an empty `HEAD`), an unreadable index or a refused
   `safe.directory` exit 3 with `git could not be read`, and git missing from PATH with `git not
   found`. Before, such a failure read as "not a linked worktree, not tracked", and the file was
-  written. A root outside any repository still writes as before, also on another filesystem, where
-  git stops at the mount point.
+  written. "No repository" now counts only when no folder above the real path holds a `.git` entry;
+  a `.git` git does not read (a stray one, or one above a `GIT_CEILING_DIRECTORIES` folder) is named
+  in the refusal. A root outside any repository still writes as before, also on another filesystem,
+  where git stops at the mount point.
 
 ## [0.30.2] - 2026-12-25
 

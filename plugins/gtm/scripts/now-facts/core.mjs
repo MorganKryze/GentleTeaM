@@ -277,15 +277,24 @@ export function unfenced(t) {
 const ask = (cwd, args) => {
   try {
     return { code: 0, out: execFileSync('git', ['--no-optional-locks', '--no-replace-objects', '-c', 'core.commitGraph=false', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_GRAFT_FILE: '/dev/null', LC_ALL: 'C', LANGUAGE: '' } }), err: '' }
-  } catch (e) { return { code: typeof e.status === 'number' ? e.status : -1, out: null, err: String(e.stderr || '') } }
+  } catch (e) { return { code: typeof e.status === 'number' ? e.status : -1, out: null, err: String(e.stderr || ''), enoent: e.code === 'ENOENT' } }
 }
 // No repository at all: git says so (up to the root, or to a mount point), and no folder from dir
 // up holds a `.git` entry, so a damaged `.git` (an empty HEAD, an unreadable folder) never reads
 // as none. Any other failure is a git that cannot answer; git missing from PATH says so.
 const NOREPO = /^fatal: not a git repository \(or any (?:of the parent directories|parent up to mount point )/m
-const dotGit = (dir) => { for (let d = resolve(dir); ; d = dirname(d)) { try { lstatSync(join(d, '.git')); return true } catch {} if (dirname(d) === d) return false } }
-const none = (dir, r) => NOREPO.test(r.err) && !dotGit(dir)
-const failed = (r) => (r.code === -1 ? 'git not found' : 'git could not be read')
+// The walk follows the real path, as git's own search does, so a link neither hides a `.git` nor
+// adds one; it returns the folder holding the `.git` entry, or null.
+const realDir = (dir) => { try { return realpathSync(dir) } catch { return resolve(dir) } }
+const dotGit = (dir) => { for (let d = realDir(dir); ; d = dirname(d)) { try { lstatSync(join(d, '.git')); return d } catch {} if (dirname(d) === d) return null } }
+const none = (dir, r) => NOREPO.test(r.err) && dotGit(dir) === null
+// Why git did not answer in dir: missing from PATH only when the spawn found no git in a real
+// folder; a `.git` it does not see is named, so the user can repair or remove it.
+const failed = (dir, r) => {
+  if (r.code === -1 && r.enoent) { try { if (statSync(dir).isDirectory()) return 'git not found' } catch {} return 'git could not be read: no such folder' }
+  const at = NOREPO.test(r.err) && dotGit(dir)
+  return at ? `git could not be read: a .git git does not read at ${at}` : 'git could not be read'
+}
 // Why this run may not write in root, or null: the root or the current folder in a linked
 // worktree, or a git that cannot answer there (a broken worktree, a refused safe.directory). It
 // fails closed: an unreadable git is never read as "not linked".
@@ -293,12 +302,12 @@ export const linkedWhy = () => {
   for (const dir of [root, process.cwd()]) {
     const d = ask(dir, ['rev-parse', '--path-format=absolute', '--git-dir']), c = ask(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
     if (d.code === 0 && c.code === 0) { if (d.out !== c.out) return 'a linked worktree'; continue }
-    if (!none(dir, d) || !none(dir, c)) return failed(d.code === 0 ? c : d)
+    if (!none(dir, d) || !none(dir, c)) return failed(dir, d.code === 0 ? c : d)
   }
   return null
 }
 // Why a root file may not be written, or null: git tracks it, or git cannot say (fails closed).
 export const trackedWhy = (rel) => {
   const t = ask(root, ['ls-files', '--error-unmatch', '--', rel])
-  return t.code === 0 ? 'tracked by git' : t.code === 1 || none(root, t) ? null : failed(t)
+  return t.code === 0 ? 'tracked by git' : t.code === 1 || none(root, t) ? null : failed(root, t)
 }
