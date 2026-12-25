@@ -13,6 +13,14 @@ versions follow [SemVer](https://semver.org/).
   done, by their heading numbers, so `t0`, a task the plan does not have, `t01` beside `t1` or a gap
   in the numbering no longer moves the phase. New scenarios pin the mandate record's exact shape,
   the strict task and wave lines, and a missing `--root`.
+- A Fix ceiling of `2.5 files` or `2,5 files` is no longer read as 2: a ceiling that is not a whole
+  number escalates, as any unreadable one does.
+- The footprint check reads added file names with `core.quotePath=false`, so a non-ASCII name is
+  matched as written, not as `\303\251`.
+- The decision check reads a table separator in linear time: a 160 KB near-separator line took
+  16 s before.
+- The status line prints a milestone only for safe integers (`1/1e21` printed before).
+- The posture reading counts a quoted job key (`"test":`) as a job.
 
 ## [0.30.1] - 2026-12-24
 

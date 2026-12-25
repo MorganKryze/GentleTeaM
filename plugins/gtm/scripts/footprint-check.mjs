@@ -221,7 +221,7 @@ function scanMessage(text, whereOf, ctx) {
 
 export function check({ repo = '.', config, base, pr } = {}) {
   repo = resolve(repo)
-  const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 })
+  const git = (...args) => execFileSync('git', ['-c', 'core.quotePath=false', '-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 })
   const cfgFile = config || join(repo, '.gtm/config.yml')
   const cfg = existsSync(cfgFile) ? parseYaml(readFileSync(cfgFile, 'utf8')) : {}
   const excludeFile = join(git('rev-parse', '--git-common-dir').trim().replace(/^(?!\/)/, `${repo}/`), 'info/exclude')

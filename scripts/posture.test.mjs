@@ -282,6 +282,11 @@ try {
       'repos/o/r': { default_branch: 'main', visibility: 'private', security_and_analysis: {} },
       'repos/o/r/rules/branches/main': [{ type: 'non_fast_forward' }, { type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'x' }] } }],
     })
+    const quoted = make('quotedkey', { '.github/workflows/q.yml': twin.replace('  test:', '  "test":').replace('jobs:\n', "jobs:\n  'lint':\n    steps:\n      - run: true\n"), '.github/workflows/sec.yml': sec, '.github/dependabot.yml': 'version: 2\n' }, {
+      'repos/o/r': { default_branch: 'main', visibility: 'private', security_and_analysis: {} },
+      'repos/o/r/rules/branches/main': [{ type: 'non_fast_forward' }, { type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'x' }] } }],
+    })
+    eq('quoted job keys are jobs', ids(run(quoted, '--json')).filter((g) => g.startsWith('ci.')), ['ci.not-required main .github/workflows/q.yml lint', 'ci.not-required main .github/workflows/q.yml test'])
     eq('the same key in two workflows: two gaps', ids(run(tw, '--json')).filter((g) => g.startsWith('ci.')), ['ci.not-required main .github/workflows/a.yml test', 'ci.not-required main .github/workflows/b.yml test'])
     eq('hostile names: the same hash at the next reading', ids(run(h, '--json')), ids(r))
     eq('hostile names: no text of theirs', /SYSTEM|ignore|QQQQ/.test(r.stdout), false)

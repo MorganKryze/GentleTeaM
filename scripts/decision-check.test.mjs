@@ -225,6 +225,11 @@ const own = run('--spec', TEMPLATE, '--config', config)
 if (own.exit !== 0 || !own.out.includes('2 rows, 1 cards')) errors.push(`spec template fails the check: ${own.all}`)
 if (!/^- A1 THE SYSTEM SHALL/m.test(template)) errors.push('spec template: acceptance lines are not numbered')
 
+{ // A near-separator line of 160 KB after a row: read in linear time.
+  const t0 = Date.now()
+  checked(`| a | b |\n|${' -'.repeat(80000)}x\n`)
+  if (Date.now() - t0 > 3000) errors.push(`a 160 KB near-separator line took ${Date.now() - t0} ms`)
+}
 rmSync(dir, { recursive: true, force: true })
 if (errors.length) { console.error(errors.join('\n')); process.exit(1) }
 console.log(`decision-check: ${samples} samples, the unread files, the template`)
