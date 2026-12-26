@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Work the lead does in session writes one progress line per task, with its start and end
+  instants and, when a branch review ran, that review's tokens and agents on its own line. The
+  rule read `0k · 0 agents` always, and no instant, so `measure.mjs` could not count these runs.
+
 ## [0.30.3] - 2026-12-26
 
 ### Added
