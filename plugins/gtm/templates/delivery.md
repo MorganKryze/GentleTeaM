@@ -148,5 +148,7 @@ sign-in, a trust boundary), a Milestone or a branch past 4 hours: those keep the
 What stays: each test written first and seen red; one planted defect per new rule, each caught,
 the test's exit read into a variable before anything else runs; the gate before each commit,
 each exit read on its own; the changed documentation pages measured; the lead's files in
-`reports/<slug>/lead/`; a progress line with `rounds 0 · <s> s · 0k · 0 agents · path <path>`
-and the ledger `run` line; the human's go before any push.
+`reports/<slug>/lead/`; one progress line per task, written when its last check returns, with
+`rounds 0 · <s> s · <t>k · <a> agents` and the tail above (`start`, `end` from the clock), `0k · 0
+agents` with no review; the branch review gets its own line, its tokens and agents as Claude
+Code reports them; then the ledger `run` line; the human's go before any push.
