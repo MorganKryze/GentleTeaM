@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The README and the site's home page say what GTM gives you beyond plain Claude Code: the
+  tracks, reviews that try to break the change, control in proportion to risk, the posture read
+  and stealth. The banner counts thirteen roles, not eleven.
+
 ## [0.30.3] - 2026-12-26
 
 ### Added

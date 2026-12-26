@@ -19,6 +19,10 @@ ten-line [summary](/reference/glossary/#summary) that you read), then build and 
 it. You step in
 at three [checkpoints](/reference/glossary/#checkpoint), the moments where you decide.
 
+Ask Claude Code alone for a feature and you get code. With GTM you also get mockups you
+approved, a spec you read in a minute, reviews that tried to break the change, and the list of
+every decision the team took without you, each with its cost if wrong.
+
 ::: button "Start the tutorial" /tutorial/first-feature/ ::: ::: button "Install GTM" /start/install/ :::
 
 ## Where do I decide?
@@ -79,6 +83,50 @@ then give the go.
 No push, merge or release happens until you say so, now or ahead for one class of change with a
 [standing go](/reference/glossary/#standing-go), and the history is kept as it was written.
 You are shown every decision the team made for you, with its cost if wrong.
+
+:::
+
+:::
+
+## What do I get?
+
+::: grids
+
+::: grid
+
+### Reviews that try to break it
+
+Each task's reviewer plants defects in the change to prove its tests catch them. A security
+reviewer reads trust boundaries and secrets; a final reviewer reads the whole branch against the
+spec.
+
+:::
+
+::: grid
+
+### Control in proportion to risk
+
+A [Fix](/reference/glossary/#fix) gets a three-line design and one light review. Data,
+security and sign-in code get the full loop. A small change can be done by the Claude you talk
+to, with no agents at all.
+
+:::
+
+::: grid
+
+### Your repository's posture, read
+
+Every 30 days GTM checks branch rules, required checks, dependency and secret scans, pinned
+actions and the agent config, and shows each gap as a decision. It changes nothing on its own.
+
+:::
+
+::: grid
+
+### No footprint where you ask for none
+
+[Stealth](/reference/glossary/#stealth) mode keeps GTM's files and words out of a repository
+that is not yours, and checks each branch before the push.
 
 :::
 
