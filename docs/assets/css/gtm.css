@@ -431,6 +431,7 @@ p > .docmd-button + br + .docmd-button {
   margin: 1rem 0 0.75rem;
   max-width: var(--measure);
   overflow-x: auto;
+  min-height: max-content; /* a scroll box in a grid would shrink to its track and scroll */
   cursor: default !important;
 }
 .mermaid-wrapper { overflow: visible !important; height: auto !important; }
