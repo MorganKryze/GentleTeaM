@@ -809,6 +809,7 @@ const POSTURE = {
     w('the human present and asking for speed or fewer tokens'),
     w('never on a product\'s data or security ground'),
     w('one Sonnet review of the branch before the push'),
+    w('one progress line per task, written when its last check returns'),
   ],
   'docs/guides/which-size.md': [
     '## Can the lead do it in session?',
