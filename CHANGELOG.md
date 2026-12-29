@@ -5,6 +5,8 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-29
+
 ### Added
 - decision.v1.1 cards take an optional `publique` key. GTM writes `false` only when no option,
   its message, steps or what follows included, pushes, merges, tags, publishes, deploys or writes
