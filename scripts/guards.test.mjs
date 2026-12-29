@@ -833,7 +833,10 @@ const SCOPE = {
   'plugins/gtm/agents/security-reviewer.md': [w('nor a clone or worktree another agent made, builds from or reads')],
   'plugins/gtm/agents/data-reviewer.md': [w('nor a clone or worktree another agent made, builds from or reads')],
   'plugins/gtm/agents/final-reviewer.md': [w('nor a clone or worktree another agent made, builds from or reads')],
-  'plugins/gtm/templates/delivery.md': ['## Base moved before the final review', w('`<git.base>` into the branch as `git.merge` says, never a rebase, gate once')],
+  'plugins/gtm/templates/delivery.md': ['## Base moved before the final review', w('`git merge --no-ff --no-edit <ref>` whatever `git.merge`'), w('says (it governs how the branch lands, not how the base comes in), never a rebase or a squash,'), w('Before deliver §4 dispatches the final reviewer, and before its second pass, run `git fetch'), w('then gate once. That pass reviews the whole branch, from `git merge-base <ref> HEAD` to `HEAD`,'), w('there: a Heads-up and a card (resolve by hand / review without the base: `git merge --abort`, or')],
+  'plugins/gtm/agents/ux-qa.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/agents/design-critic.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/agents/analyst.md': [w('nor a clone or worktree another agent made, builds from or reads')],
   'plugins/gtm/skills/deliver/SKILL.md': [w('A moved base is taken in first (`templates/delivery.md`).')],
 }
 for (const [file, pins] of Object.entries(SCOPE)) (PINS[file] ||= []).push(...pins)
