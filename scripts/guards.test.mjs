@@ -233,6 +233,7 @@ const PINS = {
     w("The ledger line quotes them as that same JSON string."),
   ],
   'plugins/gtm/templates/decision.md': [
+    w('In doubt, or when one option has a public effect, leave the key out'),
     'You never write the card',
     'card on any miss, and adds `v`, `slug`, `asked`, `answer` and `other.allowed` itself.',
     'each copied verbatim from that file.',

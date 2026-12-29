@@ -157,7 +157,8 @@ yours; every other key comes from the card GTM showed you.
 A card of 2 to 4 options carries more, so you can decide from the page alone: a short TL;DR, the
 pieces to open and, per option, what it implies, your own steps, its risk and the exact message
 that answers it. `v` stays 1: a card holding `tldr` is v1.1. It has every key above, plus these,
-in this order after `modules` and `other`; each option adds the keys of the second table.
+in this order after `modules` and `other`, `publique` only when given; each option adds the keys
+of the second table.
 
 | v1.1 key | What it holds |
 | --- | --- |
@@ -168,6 +169,7 @@ in this order after `modules` and `other`; each option adds the keys of the seco
 | `doute` | text, 200, or null: the precise doubt behind a low `assurance` |
 | `pieces` | 0 to 20 `{type, titre, chemin, essentielle, apercu}`, at most 3 with `essentielle` `true`: show those, fold the rest |
 | `session` | the waiting session's id, a lowercase UUID, or null |
+| `publique` | absent, or `false`: no option pushes, merges, tags, publishes, deploys or writes to an outside service, so a program may let you answer from your phone. Absent reads as public; never on a `go` card or at moment 4 |
 | `answer` | as above; on a v1.1 card, your own words are up to 2000 characters, line feeds included |
 
 | Option key | What it holds |

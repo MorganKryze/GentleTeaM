@@ -14,6 +14,8 @@ export let dropped = null
 // (any of them given refuses as `set`). Returns a fresh copy, keys in the table's order.
 export function decision(c, s, stored) {
   const by = names(), whole = c !== null && typeof c === 'object' && !Array.isArray(c), v11 = whole && Object.hasOwn(c, 'tldr')
+  // decision.v1.1's optional `publique`: absent reads as public; only `false` is written.
+  const pub = v11 && Object.hasOwn(c, 'publique')
   if (!stored && whole) {
     const given = ['v', 'slug', 'asked', 'answer', ...(v11 ? ['summary', 'recommandation'] : [])].find((k) => Object.hasOwn(c, k))
     if (given) refuse(given, 'set')
@@ -22,12 +24,15 @@ export function decision(c, s, stored) {
     if (v11) c = { ...c, summary: c.tldr, recommandation: null, session: Object.hasOwn(c, 'session') ? c.session : null }
   }
   const o = exact(c, [...(stored ? ['v'] : []), 'id', 'kind', 'moment', ...(stored ? ['slug', 'asked'] : []), 'question', 'summary', 'why', 'criteria',
-    'options', 'recommendation', 'objection', 'modules', 'other', ...(v11 ? ['tldr', 'recommandation', 'hesitation', 'assurance', 'doute', 'pieces', 'session'] : []),
+    'options', 'recommendation', 'objection', 'modules', 'other', ...(v11 ? ['tldr', 'recommandation', 'hesitation', 'assurance', 'doute', 'pieces', 'session', ...(pub ? ['publique'] : [])] : []),
     ...(stored ? ['answer'] : [])], '')
   if (stored) { if (o.v !== 1) refuse('v', 'list'); if (o.slug !== s) refuse('slug', 'list'); iso(o.asked, 'asked') }
   if (typeof o.id !== 'string') refuse('id', 'type')
   if ([...o.id].length > 60 || !o.id.startsWith(`${s}-`) || !/^[A-Za-z0-9-]+$/.test(o.id.slice(s.length + 1))) refuse('id', 'shape')
   if (!KINDS.includes(o.kind)) refuse('kind', 'list')
+  // `publique: false` says no option has a public effect: never on a go, nor at moment 4.
+  if (pub && o.publique !== false) refuse('publique', 'list')
+  if (pub && (o.kind === 'go' || o.moment === 4)) refuse('publique', 'shape')
   if (o.moment !== null) {
     if (!Number.isInteger(o.moment)) refuse('moment', 'type')
     if (o.moment < 1 || o.moment > 4) refuse('moment', 'range')
