@@ -1,0 +1,21 @@
+{
+  "branch": "feat/tri",
+  "stdin": "answer.json",
+  "args": [
+    "--answer",
+    "tri",
+    "--id",
+    "tri-D1",
+    "--asked",
+    "2026-10-15T10:00:00.000Z"
+  ],
+  "commits": [
+    {
+      "write": {
+        "docs/notes.txt": "Des notes sur le tri.\n",
+        "docs/notes.md": "# Notes\n",
+        "docs/dir.md/x.txt": "x\n"
+      }
+    }
+  ]
+}
