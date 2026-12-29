@@ -87,6 +87,13 @@ security or data reviewer. Its path: the task's, or the one the fix's own files 
 when heavier, never lighter (the final review's: `full`). A path that rose to `full` sends the
 reviewer the full path's mutation order, as `## Review paths` says.
 
+## Base moved before the final review
+Before deliver §4 dispatches the final reviewer, and before its second pass, count `git rev-list
+--count HEAD..<git.base>`. Above 0, another branch landed since this one was cut: merge
+`<git.base>` into the branch as `git.merge` says, never a rebase, gate once, and review from the
+new fork point, so the review reads the code as it will land and its diff shows no false revert.
+A conflict or a red gate stops there: a Heads-up and a card (resolve by hand / review as is).
+
 ## Lowered findings
 The workflow lowers an `important` finding of category `proof`, `form` or `doc` to a minor, with
 `was` keeping its severity, when its task is off security and data ground: no file the task has
