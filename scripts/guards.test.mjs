@@ -234,6 +234,11 @@ const PINS = {
   ],
   'plugins/gtm/templates/decision.md': [
     w('In doubt, or when one option has a public effect, leave the key out'),
+    w('Hand `false` only when no option, nor its `message`, `gestes` or `suite`,'),
+    w('pushes, merges, tags, publishes, deploys or writes to an outside service, or leads to a landing'),
+    w('under a standing go'),
+    w('Never on a `go` card or at moment 4; any value but `false` is refused.'),
+    w('never authorise a public effect: ask it again on a card without the key'),
     'You never write the card',
     'card on any miss, and adds `v`, `slug`, `asked`, `answer` and `other.allowed` itself.',
     'each copied verbatim from that file.',

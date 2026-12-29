@@ -169,7 +169,7 @@ of the second table.
 | `doute` | text, 200, or null: the precise doubt behind a low `assurance` |
 | `pieces` | 0 to 20 `{type, titre, chemin, essentielle, apercu}`, at most 3 with `essentielle` `true`: show those, fold the rest |
 | `session` | the waiting session's id, a lowercase UUID, or null |
-| `publique` | absent, or `false`: no option pushes, merges, tags, publishes, deploys or writes to an outside service, so a program may let you answer from your phone. Absent reads as public; never on a `go` card or at moment 4 |
+| `publique` | absent, or `false`: no option pushes, merges, tags, publishes, deploys, writes to an outside service or leads to a landing under a standing go, so a program may let you answer from your phone. Your own words on such a card never authorise a public effect: GTM asks it again on a card without the key. Absent reads as public; never on a `go` card or at moment 4 |
 | `answer` | as above; on a v1.1 card, your own words are up to 2000 characters, line feeds included |
 
 | Option key | What it holds |

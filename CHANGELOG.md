@@ -9,8 +9,9 @@ versions follow [SemVer](https://semver.org/).
 - decision.v1.1 cards take an optional `publique` key. GTM writes `false` only when no option,
   its message, steps or what follows included, pushes, merges, tags, publishes, deploys or writes
   to an outside service, so a program may let the owner answer from a phone. Absent reads as
-  public. The facts script refuses any other value, and `false` on a go card or at moment 4.
-  decision.v1 does not change.
+  public. A landing under a standing go counts as a public effect, and the owner's own words on
+  such a card never authorise one. The facts script refuses any other value, and `false` on a go
+  card or at moment 4. decision.v1 does not change.
 
 ### Changed
 - The README and the site's home page say what GTM gives you beyond plain Claude Code: the

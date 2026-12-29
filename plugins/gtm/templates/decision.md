@@ -119,9 +119,11 @@ Each option adds:
   The script writes a malformed id as `null` and still writes the card (`written: true`, `field:
   "session"`): never hand a dropped id again.
 - `publique`: optional. Hand `false` only when no option, nor its `message`, `gestes` or `suite`,
-  pushes, merges, tags, publishes, deploys or writes to an outside service: the owner may then
-  answer from a phone. In doubt, or when one option has a public effect, leave the key out: absent
-  reads as public. Never on a `go` card or at moment 4; any value but `false` is refused.
+  pushes, merges, tags, publishes, deploys or writes to an outside service, or leads to a landing
+  under a standing go: the owner may then answer from a phone. In doubt, or when one option has a
+  public effect, leave the key out: absent reads as public. Never on a `go` card or at moment 4;
+  any value but `false` is refused. The owner's own words recorded on a `publique: false` card
+  never authorise a public effect: ask it again on a card without the key.
 
 ## The answer you record
 `{"option": "<key>", "other": null}` for an option of the card, or `{"option": null, "other":
