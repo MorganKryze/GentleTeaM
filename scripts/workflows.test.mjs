@@ -469,6 +469,37 @@ const deliver = [
     dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'opus' })],
   },
   {
+    name: 'model split: an empty planned list falls back to the tier, guarded writes on Opus',
+    args: { tier: 'guarded', planned: [], team: { implementer: { model: 'sonnet', effort: 'low' } } },
+    reply: implementer(['src/a.js'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'opus' })],
+  },
+  {
+    name: 'model split: planned paths copied with backticks and labels still read, a risky one writes on Opus',
+    args: { risky: RISKY, planned: ['Modify: `plugins/gtm/workflows/x.js`'], team: { implementer: { model: 'sonnet', effort: 'low' } } },
+    reply: implementer(['src/a.js'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'opus' })],
+  },
+  {
+    name: 'model split: a planned path left absolute writes on Opus',
+    args: { planned: ['/elsewhere/a.js'], team: { implementer: { model: 'sonnet', effort: 'low' } } },
+    reply: implementer(['src/a.js'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'opus' })],
+  },
+  {
+    name: 'model split: in a guarded task, a fix round on plain files writes on Sonnet',
+    args: { tier: 'guarded', planned: ['src/a.js'], team: { implementer: { model: 'sonnet', effort: 'low' } } },
+    reply: implementer(['src/a.js'], (d) => (d.label === 'reviewer' ? bad : ok)),
+    returns: { status: 'CLEAN', head: 'h1', fixRounds: 1, reviewers: ['reviewer'], stats: { reviewer: { critical: 0, important: 1, minor: 0 } }, minors: [] },
+    dispatches: [
+      implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus' }),
+      { agentType: 'gtm:implementer', label: 'fix · round 1', model: 'sonnet', effort: 'medium' }, reviewer('reviewer · round 1', { model: 'opus' }),
+    ],
+  },
+  {
     name: 'default fix rounds: OPEN after 3, efforts raised from low up to high',
     args: { team: { implementer: { model: 'opus', effort: 'low' }, reviewer: { model: 'inherit', effort: 'medium' } } },
     reply: implementer(['src/a.js'], () => bad),

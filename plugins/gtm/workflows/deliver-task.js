@@ -213,11 +213,14 @@ const light = () => path === 'text' || path === 'code'
 // code may be Sonnet's, and Sonnet reviewing Sonnet is not measured.
 const SONNET = (m) => typeof m === 'string' && /^(?:sonnet|claude-sonnet-)/.test(m.trim())
 const SONNET_WRITES = SONNET((TEAM.implementer || {}).model)
-// With no `planned` list the first write falls back to the plan's tier: guarded writes on Opus.
-const PLANNED = Array.isArray(A.planned) ? relative(A.planned.filter((f) => typeof f === 'string')) : null
-const weighty = (files) => risky(files) || ground(files).some((r) => r === SEC || r === DATA)
+// With no file in `planned` the first write falls back to the plan's tier: guarded writes on Opus.
+// A path is read bare (backticks and a `Create:` or `Modify:` label dropped); one left absolute,
+// outside the repository, is heavy, as nothing can tell what it holds.
+const PLANNED = Array.isArray(A.planned) ? relative(A.planned.filter((f) => typeof f === 'string')
+  .map((f) => f.replace(/`/g, '').replace(/^\s*(?:create|modify|delete|test)\s*:\s*/i, '').trim()).filter(Boolean)) : []
+const weighty = (files) => files.some((f) => f.startsWith('/')) || risky(files) || ground(files).some((r) => r === SEC || r === DATA)
 function writer(files) {
-  const heavy = files !== null ? weighty(files) : PLANNED !== null ? weighty(PLANNED) : A.tier === 'guarded'
+  const heavy = files !== null ? weighty(files) : PLANNED.length ? weighty(PLANNED) : A.tier === 'guarded'
   return SONNET_WRITES && heavy ? { model: 'opus' } : {}
 }
 const model = (role) => (role === 'reviewer' && SONNET_WRITES ? { model: 'opus' }
