@@ -179,7 +179,7 @@ of the second table.
 | `vous` | text, 200, or null with no geste: what you must know before doing them |
 | `risque` | `{niveau, texte}`: `faible`, `moyen` or `eleve`; text, 160 |
 | `reversible` | `true` or `false` on a v1.1 card |
-| `message` | text, 280: the exact words that answer this option, distinct among the options |
+| `message` | text, 280: the exact words that answer this option, distinct among the options and from every option's key, in any case |
 | `suite` | 1 to 8 `{t, vous}`: the steps that follow this choice, in order, up to the next question; text, 120; `vous` `true` for a step of yours, one per geste |
 
 | Piece `type` | `chemin` ends in | `apercu` |

@@ -1,6 +1,6 @@
 // now-facts, card: The decision card: decision.v1 and v1.1 checked whole, --card and --answer, the
-// card file written.
-import { readSync, statSync, lstatSync, writeFileSync, renameSync, unlinkSync, openSync, closeSync, mkdirSync } from 'node:fs'
+// card file written; the owner's words reach the disk before the rename.
+import { readSync, statSync, lstatSync, writeFileSync, renameSync, unlinkSync, openSync, closeSync, fsyncSync, mkdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { isatty } from 'node:tty'
 import { OPTIONS, git, opt, root, now, slug, facts, small, kind, linkedWhy, trackedWhy } from './core.mjs'
@@ -82,7 +82,9 @@ export function decision(c, s, stored) {
     }
     return p
   })
-  if (v11) o.options.forEach((p, i) => { if (o.options.findIndex((q) => q.message === p.message) !== i) refuse(`options[${i}].message`, 'shape') })
+  // Messages are distinct, and none equals an option's key in any case: words that answer the
+  // card match one option only.
+  if (v11) o.options.forEach((p, i) => { if (o.options.findIndex((q) => q.message === p.message) !== i || o.options.some((q) => q.key.toLowerCase() === p.message.toLowerCase())) refuse(`options[${i}].message`, 'shape') })
   const keys = o.options.map((p) => p.key)
   o.recommendation = orNull(o.recommendation, 'recommendation', (v, g) => {
     const r = exact(v, ['by', 'option', 'why', 'costIfWrong'], g)
@@ -215,7 +217,7 @@ export function written(s, answering, given, stamp, dir, file, drop, no3) {
   try {
     mkdirSync(dir, { recursive: true })
     fd = openSync(tmp, 'wx'); made = true
-    writeFileSync(fd, `${JSON.stringify(c, null, 2)}\n`); closeSync(fd); fd = null
+    writeFileSync(fd, `${JSON.stringify(c, null, 2)}\n`); fsyncSync(fd); closeSync(fd); fd = null
     renameSync(tmp, file)
   } catch {
     if (fd !== null) try { closeSync(fd) } catch {}

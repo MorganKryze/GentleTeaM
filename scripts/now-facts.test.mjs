@@ -523,7 +523,7 @@ await crossed('card', true)
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 // A slug's first card is renamed into place while waiting.json.lock is held: a preload wraps
-// fs.renameSync and records whether the lock exists at that moment.
+// fs.renameSync and records whether the lock exists at that moment, and whether fsync ran first.
 {
   const tmp = mkdtempSync(join(tmpdir(), 'gtm-now-first-'))
   try {
@@ -531,9 +531,11 @@ await crossed('card', true)
     cpSync(join(fixtures, 'card-d1', 'root'), gtm, { recursive: true })
     for (const a of [['init', '-q', '-b', 'main'], ['checkout', '-q', '-b', 'feat/mandate']]) execFileSync('git', a, { cwd: repo })
     const pre = join(tmp, 'pre.mjs')
-    writeFileSync(pre, `import fs, { existsSync, writeFileSync } from 'node:fs'\nimport { syncBuiltinESMExports } from 'node:module'\nconst rename = fs.renameSync\nfs.renameSync = (a, b) => { if (String(b).endsWith('waiting.json')) writeFileSync(${JSON.stringify(mark)}, String(existsSync(b + '.lock'))); return rename(a, b) }\nsyncBuiltinESMExports()\n`)
+    writeFileSync(pre, `import fs, { existsSync, writeFileSync } from 'node:fs'\nimport { syncBuiltinESMExports } from 'node:module'\nconst rename = fs.renameSync\nlet synced = false\nconst fsync = fs.fsyncSync\nfs.fsyncSync = (fd) => { synced = true; return fsync(fd) }\nfs.renameSync = (a, b) => { if (String(b).endsWith('waiting.json')) writeFileSync(${JSON.stringify(mark)}, String(existsSync(b + '.lock')) + ' ' + synced); return rename(a, b) }\nsyncBuiltinESMExports()\n`)
     const r = spawnSync(process.execPath, ['--import', pathToFileURL(pre).href, script, '--root', gtm, '--now', new Date(NOW).toISOString(), '--card', 'mandate'], { cwd: repo, encoding: 'utf8', input: readFileSync(join(fixtures, 'card-d1', 'in.json')), env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', TZ: 'UTC' } })
-    if (!existsSync(mark) || readFileSync(mark, 'utf8') !== 'true') errors.push(`first card: written ${existsSync(mark) ? 'without' : 'never, exit ' + r.status + ' ' + r.stderr.slice(0, 120) + ','} the lock`)
+    const seen = existsSync(mark) ? readFileSync(mark, 'utf8') : null
+    if (seen === null || !seen.startsWith('true')) errors.push(`first card: written ${seen !== null ? 'without' : 'never, exit ' + r.status + ' ' + r.stderr.slice(0, 120) + ','} the lock`)
+    if (seen !== null && !seen.endsWith(' true')) errors.push('first card: renamed before an fsync')
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 // Without --root: a usage error, nothing on stdout.

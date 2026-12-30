@@ -2900,6 +2900,57 @@
           "written": true
         }
       }
+    },
+    {
+      "patch": [
+        [
+          "options.1.message",
+          "A"
+        ]
+      ],
+      "want": {
+        "exit": 1,
+        "facts": {
+          "written": false,
+          "field": "options[1].message",
+          "why": "shape"
+        },
+        "files": {
+          "reports/tri/waiting.json": null
+        }
+      }
+    },
+    {
+      "patch": [
+        [
+          "options.0.message",
+          "b"
+        ]
+      ],
+      "want": {
+        "exit": 1,
+        "facts": {
+          "written": false,
+          "field": "options[0].message",
+          "why": "shape"
+        },
+        "files": {
+          "reports/tri/waiting.json": null
+        }
+      }
+    },
+    {
+      "patch": [
+        [
+          "options.0.message",
+          "A."
+        ]
+      ],
+      "want": {
+        "facts": {
+          "written": true
+        }
+      }
     }
   ]
 }
