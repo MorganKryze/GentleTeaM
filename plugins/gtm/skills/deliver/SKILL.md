@@ -116,7 +116,7 @@ the report path `<root>/reports/<slug>/final.md`. `fix-first` → one fix wave: 
 the must-fix list at a correction round's effort on the branch range, then `gtm:final-reviewer`
 on the range `## Re-reviews` gives (`templates/delivery.md`). Still not ready → a Heads-up and a
 card. `resolved` lines for the minors fixed, the rest kept. Each dispatch: its progress line,
-budget as §2 step 3, roles via `--also`.
+budget as §2 step 3, roles via `--also`. A moved base is taken in first (`templates/delivery.md`).
 
 ## 5. Record and report
 - Ledger: one `run` line as `${CLAUDE_PLUGIN_ROOT}/templates/ledger.md` says (the plugin's template,

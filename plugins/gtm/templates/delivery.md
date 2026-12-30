@@ -87,6 +87,20 @@ security or data reviewer. Its path: the task's, or the one the fix's own files 
 when heavier, never lighter (the final review's: `full`). A path that rose to `full` sends the
 reviewer the full path's mutation order, as `## Review paths` says.
 
+## Base moved before the final review
+Before deliver §4 dispatches the final reviewer, and before its second pass, run `git fetch
+--quiet <remote>`, the remote of `<git.base>`'s upstream when it has one (a failed fetch: a
+Heads-up, the local count only); count `git rev-list --count HEAD..<ref>` for the local
+`<git.base>` and for its upstream. For each `<ref>` above 0, local first, another branch landed
+since this one was cut: run `git merge --no-ff --no-edit <ref>` whatever `git.merge`
+says (it governs how the branch lands, not how the base comes in), never a rebase or a squash,
+then gate once. That pass reviews the whole branch, from `git merge-base <ref> HEAD` to `HEAD`,
+over `## Re-reviews` and any base recorded before the merge, a resume's included; so the review
+reads the code as it will land and its diff shows no false revert. A conflict or a red gate stops
+there: a Heads-up and a card (resolve by hand / review without the base: `git merge --abort`, or
+after a red gate a reset to the pre-merge head; the go then carries a Heads-up that the base was
+not taken in).
+
 ## Lowered findings
 The workflow lowers an `important` finding of category `proof`, `form` or `doc` to a minor, with
 `was` keeping its severity, when its task is off security and data ground: no file the task has

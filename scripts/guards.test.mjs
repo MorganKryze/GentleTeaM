@@ -826,6 +826,21 @@ const POSTURE = {
 }
 for (const [file, pins] of Object.entries(POSTURE)) (PINS[file] ||= []).push(...pins)
 
+// Upstream lessons: a task's minors stay in its own files; a reviewer writes only in its own clone.
+const SCOPE = {
+  'plugins/gtm/agents/architect.md': [w("A task takes over an earlier minor only when that minor's file is in its Files")],
+  'plugins/gtm/agents/reviewer.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/agents/security-reviewer.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/agents/data-reviewer.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/agents/final-reviewer.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/templates/delivery.md': ['## Base moved before the final review', w('`git merge --no-ff --no-edit <ref>` whatever `git.merge`'), w('says (it governs how the branch lands, not how the base comes in), never a rebase or a squash,'), w('Before deliver §4 dispatches the final reviewer, and before its second pass, run `git fetch'), w('then gate once. That pass reviews the whole branch, from `git merge-base <ref> HEAD` to `HEAD`,'), w('there: a Heads-up and a card (resolve by hand / review without the base: `git merge --abort`, or')],
+  'plugins/gtm/agents/ux-qa.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/agents/design-critic.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/agents/analyst.md': [w('nor a clone or worktree another agent made, builds from or reads')],
+  'plugins/gtm/skills/deliver/SKILL.md': [w('A moved base is taken in first (`templates/delivery.md`).')],
+}
+for (const [file, pins] of Object.entries(SCOPE)) (PINS[file] ||= []).push(...pins)
+
 for (const [file, pins] of Object.entries(PINS)) {
   const text = readFileSync(join(root, file), 'utf8')
   for (const pin of pins) if (!(pin instanceof RegExp ? pin.test(text) : text.includes(pin))) errors.push(`${file} lacks ${pin}`)

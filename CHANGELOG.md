@@ -5,6 +5,18 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- A task takes over an earlier minor only when that minor's file is in its own files; any other
+  goes to a task that owns the file, or stays in the ledger.
+- Each read-only role (the reviewers, ux-qa, the design critic, the analyst) writes only in a
+  scratch clone it made itself, never in a clone or worktree another agent made, builds from or
+  reads.
+- Before the final review and its second pass, GTM fetches the base, and when it moved since the
+  branch was cut, merges it in with a merge commit (never a rebase or a squash, whatever
+  `git.merge` says) and gates once. That pass then reviews the whole branch from the new fork
+  point, so it reads the code as it will land and its diff shows no false revert. A conflict or a
+  red gate stops with a card.
+
 ## [0.31.0] - 2026-12-29
 
 ### Added
