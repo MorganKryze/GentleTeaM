@@ -838,7 +838,7 @@ const SCOPE = {
   'plugins/gtm/agents/ux-qa.md': [w('nor a clone or worktree another agent made, builds from or reads')],
   'plugins/gtm/agents/design-critic.md': [w('nor a clone or worktree another agent made, builds from or reads')],
   'plugins/gtm/agents/analyst.md': [w('nor a clone or worktree another agent made, builds from or reads')],
-  'plugins/gtm/templates/team.md': [w('A `sonnet` implementer writes on Opus on a guarded task, and in a fix round on a risky file or one'), w('Once Sonnet wrote in a task, its reviewer reads on Opus.')],
+  'plugins/gtm/templates/team.md': [w('A `sonnet` implementer writes on Opus on a task the plan marks guarded, and in a fix round on a'), w('With a `sonnet` implementer row, the reviewer'), w('reads on Opus on every run.')],
   'plugins/gtm/skills/deliver/SKILL.md': [w('A moved base is taken in first (`templates/delivery.md`).'), w('`team`: its `## The team arg`.')],
   'plugins/gtm/workflows/deliver-task.js': [w('this task is on the full review path, so no light path skip applies. Plant your mutations now, whatever the round, as your Mutations paragraph says, and return their count.')],
 }

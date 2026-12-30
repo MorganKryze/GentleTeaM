@@ -383,11 +383,32 @@ const deliver = [
     dispatches: [implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus', effort: 'medium' })],
   },
   {
-    name: 'model split: a guarded task writes on Opus, and the reviewer keeps its row',
+    name: 'model split: a guarded task writes on Opus, and the reviewer still reads on Opus',
     args: { tier: 'guarded', team: { implementer: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'medium' } } },
     reply: implementer(['src/a.js'], () => ok),
     returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
-    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'sonnet', effort: 'medium' })],
+    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'opus', effort: 'medium' })],
+  },
+  {
+    name: 'model split: a deferred range review under a Sonnet implementer row reads on Opus',
+    args: { review: 'range', base: 'b0', head: 'h9', files: ['src/a.js'], team: { implementer: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'medium' } } },
+    reply: () => ok,
+    returns: { status: 'CLEAN', head: 'h9', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [reviewer('reviewer', { model: 'opus', effort: 'medium' })],
+  },
+  {
+    name: 'model split: a text path\'s reviewer sonnet line yields to Opus under a Sonnet implementer row',
+    args: { paths: PATHS, team: { implementer: { model: 'claude-sonnet-5-6', effort: 'low' } } },
+    reply: implementer(['docs/a.md'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'claude-sonnet-5-6', effort: 'low' }), reviewer('reviewer', { model: 'opus' })],
+  },
+  {
+    name: 'model split: an Opus implementer row leaves the text path\'s reviewer line as it is',
+    args: { paths: PATHS, team: { implementer: { model: 'opus', effort: 'low' } } },
+    reply: implementer(['docs/a.md'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'sonnet' })],
   },
   {
     name: 'model split: a fix round on a risky file writes on Opus, and the reviewer stays on Opus once Sonnet wrote',
@@ -418,6 +439,13 @@ const deliver = [
       implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus', effort: 'medium' }),
       { agentType: 'gtm:implementer', label: 'fix · round 1', model: 'opus', effort: 'medium' }, reviewer('reviewer · round 1', { model: 'opus', effort: 'medium' }),
     ],
+  },
+  {
+    name: 'model split: only the reviewer rises to Opus; a specialist keeps its row under a Sonnet implementer',
+    args: { triggers: SEC, team: { implementer: { model: 'sonnet', effort: 'low' }, 'security-reviewer': { model: 'sonnet', effort: 'high' } } },
+    reply: implementer(['scripts/a.mjs'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer', 'security-reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus' }), security('security-reviewer', { model: 'sonnet', effort: 'high' })],
   },
   {
     name: 'default fix rounds: OPEN after 3, efforts raised from low up to high',

@@ -56,9 +56,10 @@ function agent(dir, id) {
   const parts = [usage?.input_tokens, usage?.cache_creation_input_tokens, usage?.cache_read_input_tokens]
   if (!parts.every(count)) odd(`${name}: no token count`)
   const role = meta.agentType.replace(/^gtm:/, '')
-  const asked = MODEL.test(String(meta.model)) ? meta.model : null
-  const said = lines.find((l) => l?.type === 'assistant' && typeof l.message?.model === 'string')?.message.model
-  const ran = MODEL.test(String(said)) ? said : null
+  // A context suffix such as `[1m]` is no model; a `<synthetic>` turn is no answer.
+  const bare = typeof meta.model === 'string' ? meta.model.replace(/\[[0-9a-z]{1,8}\]$/, '') : null
+  const asked = MODEL.test(String(bare)) ? bare : null
+  const ran = lines.find((l) => l?.type === 'assistant' && MODEL.test(String(l.message?.model)))?.message.model ?? null
   return { role, asked, ran, seconds: Math.round((Date.parse(last) - Date.parse(first)) / 1000), tokens: parts.reduce((a, b) => a + b) }
 }
 

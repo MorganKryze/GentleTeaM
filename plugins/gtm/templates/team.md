@@ -26,8 +26,9 @@ up to `high`, or `xhigh` on risky work, never below its row. The final review's 
 the final reviewer's effort for its fix range, one level lower (`low` at least) when that range
 matches no trigger and no risky path. An effort off that ladder, such as `max`, is never changed.
 On a `text` or `code` review path (Gates), the reviewer takes that line's model, not its row's.
-A `sonnet` implementer writes on Opus on a guarded task, and in a fix round on a risky file or one
-a security or data reviewer reads. Once Sonnet wrote in a task, its reviewer reads on Opus.
+A `sonnet` implementer writes on Opus on a task the plan marks guarded, and in a fix round on a
+risky file or one a security or data reviewer reads. With a `sonnet` implementer row, the reviewer
+reads on Opus on every run.
 
 | Role | Model | Effort | Why | Decided |
 | --- | --- | --- | --- | --- |

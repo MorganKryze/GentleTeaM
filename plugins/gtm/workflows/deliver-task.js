@@ -205,20 +205,19 @@ const specialists = (files, p) => (p === 'text' ? [] : p === 'code' ? (triggers[
 let path = 'none'
 const per = (files, c) => specialists(files, path).filter((r) => CADENCE[r] === c)
 const light = () => path === 'text' || path === 'code'
-// A Sonnet row writes on Opus on heavy work: a guarded task, then in a fix round a risky file or one
+// A Sonnet row writes on Opus on heavy work: a task the plan marks guarded (every task, with no
+// review cadence line), then in a fix round a risky file or one
 // a security or data reviewer reads (measured on 8 tasks replayed blind, 2026-12-30: Sonnet held on
-// simple and medium tasks). Once Sonnet wrote in a task, its reviewer reads on Opus from then on:
-// Sonnet reviewing Sonnet is not measured.
+// simple and medium tasks). With a Sonnet implementer row, the reviewer reads on Opus on every run,
+// a deferred review and a rerun included, over its row and a light path's model: any of the task's
+// code may be Sonnet's, and Sonnet reviewing Sonnet is not measured.
 const SONNET = (m) => typeof m === 'string' && /^(?:sonnet|claude-sonnet-)/.test(m.trim())
-let wrote = false
+const SONNET_WRITES = SONNET((TEAM.implementer || {}).model)
 function writer(files) {
-  const row = (TEAM.implementer || {}).model
   const heavy = A.tier === 'guarded' || (files !== null && (risky(files) || ground(files).some((r) => r === SEC || r === DATA)))
-  const m = SONNET(row) && heavy ? 'opus' : row
-  if (SONNET(m)) wrote = true
-  return SONNET(row) && heavy ? { model: 'opus' } : {}
+  return SONNET_WRITES && heavy ? { model: 'opus' } : {}
 }
-const model = (role) => (role === 'reviewer' && wrote ? { model: 'opus' }
+const model = (role) => (role === 'reviewer' && SONNET_WRITES ? { model: 'opus' }
   : role === 'reviewer' && light() && PATHS[path].model ? { model: PATHS[path].model } : {})
 const MUTATE = '\nMutations: this task is on the full review path, so no light path skip applies. Plant your mutations now, whatever the round, as your Mutations paragraph says, and return their count.'
 const skipped = (res) => !(res.mutations?.planted > 0) && /mutations\s+skipped\s*:\s*light\s+path/i.test(String(res.summary || ''))
@@ -569,7 +568,7 @@ for (; round <= limit; round++) {
   for (const f of open) cause(round + 1, f)
   const fix = await attempt(
     `Fix these review findings on branch ${A.branch} (head ${head}), test-first, one commit per fix; append a fix section to ${A.report}.\nBrief: ${A.brief}\nFindings:\n${JSON.stringify(open, null, 2)}\nReturn head = the commit after your fixes, files = paths changed in the fixes.${WT}`,
-    as('implementer', { schema: IMPL, effort: raised(round + 1), label: `fix · round ${round + 1}`, phase: 'Fix', ...writer([...changed, ...open.map((f) => f.file).filter((f) => typeof f === 'string')]) }),
+    as('implementer', { schema: IMPL, effort: raised(round + 1), label: `fix · round ${round + 1}`, phase: 'Fix', ...writer([...changed, ...relative(open.map(where).filter(Boolean))]) }),
   )
   if (!fix || fix.status === 'BLOCKED') return done({ status: 'BLOCKED', head, open: [...open, ...unreviewed], stats, minors, ...T })
   fix.files = relative(fix.files)
