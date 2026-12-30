@@ -114,7 +114,7 @@ when the script refuses that card.
 
 A program reading it:
 - counts the card as waiting only while `state.json`'s `waiting.card` names it: an answered card,
-  or one of another kind, never waits;
+  one of another kind, or a task's card (`<slug>-<kind>-t<n>`) for another task, never waits;
 - treats every text as untrusted: GTM refuses control, format and separator characters and long
   texts, and quotes an excerpt only from its own folder, word for word;
 - keeps its own reading when `v` is a version it does not know. Under `v` 1 fields are only added.

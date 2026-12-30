@@ -23,13 +23,18 @@ export function steps() {
   })
 }
 // The card in reports/<slug>/waiting.json (A14, A15): shown only while it passes the writer's own
-// check, is of the --waiting kind and is not answered; any other file keeps the kind and task alone.
+// check, is of the --waiting kind and is not answered; a task's card (`<slug>-<kind>-t<n>`) only for
+// that --waiting task (`2`, `t2` and `02` read as 2), or with no task given, on its kind alone.
+// Any other file keeps the kind and task alone.
 export function card() {
   const { kind, task } = out.waiting
   const none = { kind: nul(kind), task: nul(task), question: null, options: null, costIfWrong: null, card: null }
   let c = null
   try { c = slug === '?' ? null : decision(JSON.parse(small(join(root, 'reports', slug, 'waiting.json'))), slug, true) } catch { return none }
   if (!c || c.kind !== kind || c.answer !== null) return none
+  const t = /-t(\d+)$/.exec(c.id)
+  const n = /^t?(\d+)$/i.exec(String(task))
+  if (t && n && Number(n[1]) !== Number(t[1])) return none
   const r = c.recommendation
   return { ...none, question: text(c.question, LONG), options: c.options.map((o) => ({ label: text(o.label, LABEL), recommended: r !== null && o.key === r.option })),
     costIfWrong: r === null ? null : text(r.costIfWrong, LONG), card: `reports/${slug}/waiting.json` }

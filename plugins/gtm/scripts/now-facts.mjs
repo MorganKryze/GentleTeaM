@@ -8,9 +8,8 @@
 // git with argument arrays; it prints no message text: names outside SAFE and unknown shapes print
 // `?` and exit 1. It writes nothing but, with --state, <root>/state.json (the same facts for a
 // program (v 1, `null` for each unknown) with the plan's steps, the open card from
-// reports/<slug>/waiting.json while it passes the decision.v1 check, is of the --waiting kind and
-// is
-// not answered, the branch's place in an approved milestone and its backlog story,
+// reports/<slug>/waiting.json while it passes the decision.v1 check, is of the --waiting kind (and
+// task, for a task's card) and is not answered, the branch's place in an approved milestone and its backlog story,
 // the mandate's `done when` and `stops for` and the count of the slug's default rulings in the
 // ledger; that text is stripped and cut there and never printed), and, with --mandate <slug>
 // --copy <file>, the mandate file and its ledger record. Writing the state, it refuses with exit 3

@@ -124,6 +124,139 @@
           }
         }
       }
+    },
+    {
+      "edit": {
+        "reports/where-am-i/waiting.json": [
+          "\"where-am-i-D1\"",
+          "\"where-am-i-decision-t1\""
+        ]
+      },
+      "want": {
+        "state": {
+          "waiting": {
+            "kind": "decision",
+            "task": "2",
+            "question": null,
+            "options": null,
+            "costIfWrong": null,
+            "card": null
+          }
+        }
+      }
+    },
+    {
+      "edit": {
+        "reports/where-am-i/waiting.json": [
+          "\"where-am-i-D1\"",
+          "\"where-am-i-decision-t2\""
+        ]
+      },
+      "want": {
+        "state": {
+          "waiting": {
+            "kind": "decision",
+            "task": "2",
+            "question": "Which proof do we pay for?",
+            "card": "reports/where-am-i/waiting.json"
+          }
+        }
+      }
+    },
+    {
+      "args": [
+        "--waiting",
+        "decision,t2",
+        "--state",
+        "{root}/state.json"
+      ],
+      "edit": {
+        "reports/where-am-i/waiting.json": [
+          "\"where-am-i-D1\"",
+          "\"where-am-i-decision-t2\""
+        ]
+      },
+      "want": {
+        "state": {
+          "waiting": {
+            "kind": "decision",
+            "task": "t2",
+            "card": "reports/where-am-i/waiting.json"
+          }
+        }
+      }
+    },
+    {
+      "args": [
+        "--waiting",
+        "decision,02",
+        "--state",
+        "{root}/state.json"
+      ],
+      "edit": {
+        "reports/where-am-i/waiting.json": [
+          "\"where-am-i-D1\"",
+          "\"where-am-i-decision-t2\""
+        ]
+      },
+      "want": {
+        "state": {
+          "waiting": {
+            "kind": "decision",
+            "task": "02",
+            "card": "reports/where-am-i/waiting.json"
+          }
+        }
+      }
+    },
+    {
+      "args": [
+        "--waiting",
+        "decision",
+        "--state",
+        "{root}/state.json"
+      ],
+      "edit": {
+        "reports/where-am-i/waiting.json": [
+          "\"where-am-i-D1\"",
+          "\"where-am-i-decision-t1\""
+        ]
+      },
+      "want": {
+        "state": {
+          "waiting": {
+            "kind": "decision",
+            "task": null,
+            "card": "reports/where-am-i/waiting.json"
+          }
+        }
+      }
+    },
+    {
+      "args": [
+        "--waiting",
+        "decision,t3",
+        "--state",
+        "{root}/state.json"
+      ],
+      "edit": {
+        "reports/where-am-i/waiting.json": [
+          "\"where-am-i-D1\"",
+          "\"where-am-i-decision-t2\""
+        ]
+      },
+      "want": {
+        "state": {
+          "waiting": {
+            "kind": "decision",
+            "task": "t3",
+            "question": null,
+            "options": null,
+            "costIfWrong": null,
+            "card": null
+          }
+        }
+      }
     }
   ]
 }
