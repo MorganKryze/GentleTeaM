@@ -82,9 +82,9 @@ export function decision(c, s, stored) {
     }
     return p
   })
-  // Messages are distinct, and none equals an option's key in any case: words that answer the
-  // card match one option only.
-  if (v11) o.options.forEach((p, i) => { if (o.options.findIndex((q) => q.message === p.message) !== i || o.options.some((q) => q.key.toLowerCase() === p.message.toLowerCase())) refuse(`options[${i}].message`, 'shape') })
+  // Messages are distinct, and a new card's message never equals another option's key in any
+  // case: words that answer the card match one option only. A stored card keeps the older rule.
+  if (v11) o.options.forEach((p, i) => { if (o.options.findIndex((q) => q.message === p.message) !== i || (!stored && o.options.some((q) => q !== p && q.key.toLowerCase() === p.message.toLowerCase()))) refuse(`options[${i}].message`, 'shape') })
   const keys = o.options.map((p) => p.key)
   o.recommendation = orNull(o.recommendation, 'recommendation', (v, g) => {
     const r = exact(v, ['by', 'option', 'why', 'costIfWrong'], g)

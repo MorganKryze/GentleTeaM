@@ -91,7 +91,7 @@ Each option adds:
 - Each option: `reversible` `true` or `false`; `gestes`, 0 to 3, what the owner does by hand;
   `vous` `null` with no geste, else what the owner must know before doing them; `risque.niveau`
   `faible`, `moyen` or `eleve`; `message` the exact words that answer this option, no space
-  before or after, distinct among the options and from every option's key in any case.
+  before or after, distinct among the options and from another option's key in any case.
 - `suite`: the steps the plan, the delivery or ship run after that choice, in order, up to the
   next point where the owner is asked; 1 to 8, each owner's step at `vous: true`, worded as one of
   the option's gestes, as many such steps as gestes.

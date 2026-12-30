@@ -6,8 +6,9 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
-- A decision.v1.1 card whose option `message` equals an option's key, in any case, is refused:
-  the owner typing `A` matched the first such option in order, not the one they meant.
+- A new decision.v1.1 card whose option `message` equals another option's key, in any case, is
+  refused: the owner typing `A` matched the first such option in order, not the one they meant.
+  A card already waiting keeps the older rule, so it can still be answered.
 - The card file and the project sheet reach the disk before their rename (`fsync`), so a crash
   cannot leave an empty file where the owner's words were.
 

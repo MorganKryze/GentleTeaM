@@ -2951,6 +2951,19 @@
           "written": true
         }
       }
+    },
+    {
+      "patch": [
+        [
+          "options.0.message",
+          "a"
+        ]
+      ],
+      "want": {
+        "facts": {
+          "written": true
+        }
+      }
     }
   ]
 }
