@@ -88,6 +88,7 @@ const TWINS = [
   { test: 'guards', file: skill('ship'), from: 'always waits for the go below', to: 'waits for the go below', says: 'always waits for the go below' },
   { test: 'guards', file: skill('ship'), from: '`templates/now.md`), append `- <YYYY', to: '`templates/now.md`), rewrite `- <YYYY', says: 'append `- <YYYY-MM-DD>' },
   { test: 'guards', file: skill('ship'), from: 'run · landing: <class> at <short head>,', to: 'run · landed,', says: 'landing: <class> at <short head>' },
+  { test: 'guards', file: skill('ship'), from: '  A rerun on the same head appends no second line.\n', to: '', says: 'rerun' },
   { test: 'guards', file: skill('ship'), from: 'check and merge. No card.', to: 'check and merge. Then show the card.', says: 'No card.' },
   { test: 'guards', file: skill('ship'), from: 'why (`why`, `file`, `proof`).', to: 'why.', says: 'why (`why`, `file`, `proof`).' },
   { test: 'footprint-check', file: script('footprint-check'), from: '[ACDRT]\\d{1,2}', to: '[ACDR]\\d{1,2}', says: 'T12' },

@@ -58,7 +58,7 @@ const PINS = {
     'Your own run files: `templates/delivery.md`.',
     '(`runner` aside: `templates/runner.md` proves it, a',
     'red a gap): run each once on the branch with `verify.prefix`',
-    w("a `PAUSED` final review or fix wave (one after a `ci` line is ship's: `templates/runner.md`) reruns whole from its base"),
+    w("a `PAUSED` final review or fix wave (one right after a `ci` line, only `fix` lines between, is ship's: `templates/runner.md`) reruns whole from its base"),
     // A failing verify command accepted as pre-existing is an exemption: written down.
     w('card (correct the command / drop it / accept the failure as pre-existing, logged as a ledger `lesson` line).'),
     '`git merge --no-ff --no-edit "<branch>-t<n>"`',
@@ -273,7 +273,8 @@ const PINS = {
     'nothing pushed` to the ledger, and say in one line that the landing holds until the next commit,',
     'for the human\'s own program to check and merge. No card.',
     w('With `verify.runner` set, run each gate command through it once at the head too, as `${CLAUDE_PLUGIN_ROOT}/templates/runner.md` says (`## Before the push`).'),
-    w('the card above comes back for the merge only when every check has ended green and none is red, a skipped or cancelled one read as `runner.md` says (`## On a CI red`).'),
+    w('the card above comes back for the merge (merge the PR / wait) only when every check has ended green and none is red, a skipped or cancelled one read as `runner.md` says (`## On a CI red`).'),
+    w('A rerun on the same head appends no second line.'),
     w('A CI red follows `## On a CI red`; under `git.push: standing`, so does a CI red the human reports on a landing.'),
     '- `landing` false, or an exit other than 0: the card below as always, with one Heads-up naming',
     'why (`why`, `file`, `proof`).',
