@@ -21,6 +21,9 @@ versions follow [SemVer](https://semver.org/).
   red gate stops with a card.
 
 ### Fixed
+- The run view never overwrites a `state.json` of yours: it replaces only a file holding an integer
+  `v` and the `updated`, `slug`, `branch` and `phase` keys every state has, where any JSON object
+  with an integer `v` was enough.
 - The run view shows a task's card (`<slug>-<kind>-t<n>`) only while that task waits: a card left
   from task 1 no longer appears as task 2's when both wait on the same kind.
 - A new decision.v1.1 card whose option `message` equals another option's key, in any case, is

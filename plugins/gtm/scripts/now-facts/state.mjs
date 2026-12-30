@@ -74,7 +74,9 @@ export function write(file) {
   if (there) {
     let old = null
     try { old = JSON.parse(small(file)) } catch {}
-    if (!old || typeof old !== 'object' || Array.isArray(old) || !Number.isInteger(old.v)) return no('not a state file')
+    // A state: an object with an integer `v` and the keys every version holds; a user's own JSON
+    // with a `v` is left alone.
+    if (!old || typeof old !== 'object' || Array.isArray(old) || !Number.isInteger(old.v) || !['updated', 'slug', 'branch', 'phase'].every((k) => Object.hasOwn(old, k))) return no('not a state file')
   }
   const tmp = `${file}.${process.pid}.tmp`
   // Made from the exclusive open on, so a write that fails after it (a full disk) is removed too.
