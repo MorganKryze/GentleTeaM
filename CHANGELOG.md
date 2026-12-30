@@ -5,14 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-### Fixed
-- A new decision.v1.1 card whose option `message` equals another option's key, in any case, is
-  refused: the owner typing `A` matched the first such option in order, not the one they meant.
-  A card already waiting keeps the older rule, so it can still be answered.
-- The card file and the project sheet reach the disk before their rename (`fsync`), so a crash
-  cannot leave an empty file where the owner's words were.
-
 ### Changed
+- Docs: the project sheet's reference says a refused field (not the switch) writes nothing, that
+  retro writes each list whole, and what a decision's `at` and a difficulty's `k` and `src` hold;
+  the card template says a text of spaces only counts as empty.
 - A task takes over an earlier minor only when that minor's file is in its own files; any other
   goes to a task that owns the file, or stays in the ledger.
 - Each read-only role (the reviewers, ux-qa, the design critic, the analyst) writes only in a
@@ -23,6 +19,13 @@ versions follow [SemVer](https://semver.org/).
   `git.merge` says) and gates once. That pass then reviews the whole branch from the new fork
   point, so it reads the code as it will land and its diff shows no false revert. A conflict or a
   red gate stops with a card.
+
+### Fixed
+- A new decision.v1.1 card whose option `message` equals another option's key, in any case, is
+  refused: the owner typing `A` matched the first such option in order, not the one they meant.
+  A card already waiting keeps the older rule, so it can still be answered.
+- The card file and the project sheet reach the disk before their rename (`fsync`), so a crash
+  cannot leave an empty file where the owner's words were.
 
 ## [0.31.0] - 2026-12-29
 

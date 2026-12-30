@@ -6,7 +6,7 @@
 
 ## The object you hand over
 Every key present, nothing else; `null` only where a key allows it, there for what you do not
-know, and never an empty text.
+know, and never an empty text, nor one of spaces only.
 Texts in `language.human`, each on one line, in your own words but an excerpt's; no control or
 format character; the number after a text is its most characters.
 
