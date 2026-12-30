@@ -49,9 +49,9 @@ Ground rules: as in the `gtm` skill §0. A mandate (the argument, the plan's sec
    then checked as `templates/delivery.md` says.
 2. Run the workflow `gtm:deliver-task` with args `{ brief, report: "<root>/reports/<slug>/task-<n>.md",
    branch, base: <head before this task>, worktree (in a wave only), mockup, triggers, risky, team,
-   fixRounds, fixCeiling, track, tier, cadence, standardRounds, sheets, paths, judge, review, head,
-   files }`, an arg not given omitted, never "none": `tier` the plan's, `guarded` once a progress
-   line of it says so (resumes too); `sheets` what `node
+   fixRounds, fixCeiling, track, tier, cadence, standardRounds, sheets, paths, judge, planned,
+   review, head, files }`, an arg not given omitted, never "none": `tier` the plan's, `guarded`
+   once a progress line of it says so (resumes too); `sheets` what `node
    "${CLAUDE_PLUGIN_ROOT}/scripts/sheet-paths.mjs" --brief "<brief>"` prints, omitted on `[]` or any
    other exit than 0, the task going on; `judge` as `templates/delivery.md`'s `## Judge` says;
    `review`, `head`, `files`: step 5 only.

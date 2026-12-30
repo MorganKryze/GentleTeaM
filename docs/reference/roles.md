@@ -55,11 +55,10 @@ most 30 tool calls. A screen it could not compare is a `minor`; a new route the 
 `important`.
 
 Each role runs on the model its row in your `team.md` names. The implementer's default row is
-Sonnet: it writes simple and medium tasks, and Opus writes a task the plan marks guarded, or a fix
-that touches a risky file or ground the security or data reviewer reads. With no `review cadence`
-line, the plan marks every task guarded, so Opus writes them all. With a Sonnet implementer row,
-the reviewer reads on Opus. GTM checks the `team` it hands each task against your rows, and after
-each run checks that every agent answered from the model it was sent on.
+Sonnet: it writes simple and medium tasks, and Opus writes a task whose planned files hold a risky
+file or ground the security or data reviewer reads, or a fix round that touches one. With a Sonnet
+implementer row, the reviewer reads on Opus. GTM checks the `team` it hands each task against your
+rows, and after each run checks that every agent answered from the model it was sent on.
 
 ## Which thinking methods does each role apply?
 

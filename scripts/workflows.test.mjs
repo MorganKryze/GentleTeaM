@@ -383,7 +383,7 @@ const deliver = [
     dispatches: [implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus', effort: 'medium' })],
   },
   {
-    name: 'model split: a guarded task writes on Opus, and the reviewer still reads on Opus',
+    name: 'model split: with no planned list, a guarded tier writes on Opus, and the reviewer reads on Opus',
     args: { tier: 'guarded', team: { implementer: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'medium' } } },
     reply: implementer(['src/a.js'], () => ok),
     returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
@@ -446,6 +446,27 @@ const deliver = [
     reply: implementer(['scripts/a.mjs'], () => ok),
     returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer', 'security-reviewer'], stats: {}, minors: [] },
     dispatches: [implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus' }), security('security-reviewer', { model: 'sonnet', effort: 'high' })],
+  },
+  {
+    name: 'model split: a guarded task whose planned files are plain writes on Sonnet',
+    args: { tier: 'guarded', planned: ['src/a.js', 'src/b.js'], team: { implementer: { model: 'sonnet', effort: 'low' } } },
+    reply: implementer(['src/a.js'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus' })],
+  },
+  {
+    name: 'model split: a task with a planned file on a risky path writes on Opus',
+    args: { risky: RISKY, planned: ['src/a.js', 'plugins/gtm/workflows/x.js'], team: { implementer: { model: 'sonnet', effort: 'low' } } },
+    reply: implementer(['src/a.js'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'opus' })],
+  },
+  {
+    name: 'model split: a task with a planned file on the data reviewer\'s ground writes on Opus',
+    args: { triggers: { 'data-reviewer': ['^store/'] }, planned: ['./store/db.js'], team: { implementer: { model: 'sonnet', effort: 'low' } } },
+    reply: implementer(['src/a.js'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'opus' })],
   },
   {
     name: 'default fix rounds: OPEN after 3, efforts raised from low up to high',

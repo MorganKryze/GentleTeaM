@@ -165,7 +165,7 @@ const TWINS = [
   { test: 'review-mutations', file: agent('reviewer'), from: 'only in a scratch clone outside the repository', to: 'only in a scratch clone in the repository', says: 'P1 missing' },
   { test: 'role-split', file: script('role-split'), from: 'lstatSync', to: 'statSync', says: 'expected exit' },
   { test: 'role-split', file: script('role-split'), from: 'family(a.asked) !== family(a.ran)', to: 'a.asked !== a.ran', says: 'models-ok' },
-  { test: 'guards', file: 'plugins/gtm/templates/team.md', from: 'With a `sonnet` implementer row, the reviewer', to: 'With a `sonnet` implementer row, no reviewer', says: 'the\\s+reviewer' },
+  { test: 'guards', file: 'plugins/gtm/templates/team.md', from: 'row, the reviewer reads on Opus on every run.', to: 'row, the reviewer keeps its row.', says: 'reads\\s+on\\s+Opus' },
   { test: 'team-check', file: script('team-check'), from: '(r >= 0 && a > r)', to: '(r >= 0 && a > r + 1)', says: 'higher effort' },
   { test: 'team-check', file: script('team-check'), from: 'LADDER.indexOf(a) < LADDER.indexOf(r)', to: 'LADDER.indexOf(a) !== LADDER.indexOf(r)', says: 'heavier model a ruling names' },
   { test: 'run-mutations', file: LEDGER, from: '· mutations <planted>', to: '· mutants <planted>', says: 'does not state the `mutations` segment' },
