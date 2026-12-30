@@ -5,6 +5,8 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-30
+
 ### Changed
 - The implementer's default model is Sonnet, measured on 8 tasks replayed blind: Sonnet writes
   simple and medium tasks, and Opus writes a task whose planned files (its plan's Files, handed as
