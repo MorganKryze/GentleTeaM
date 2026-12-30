@@ -226,16 +226,18 @@ data, shape `sheet.v1`, for a program of yours that shows it. It exists only whi
 `project.sheet` is `on` (see [settings](/reference/settings/)); off, GTM writes, asks and shows
 nothing about it. GTM's facts script rewrites it with `state.json` after each run view, keeps the
 fields you gave and recomputes the facts. It is never committed: GTM adds it to `.git/info/exclude`
-as it adds `state.json`. When a field is off the script writes nothing and GTM goes on with one
-Heads-up. While it writes, it holds `sheet.json.lock` beside the file and frees it after; a lock
-older than 30 seconds, or whose holder is gone (as seen from the same process namespace), is taken
-over. A run killed at the wrong moment can leave `sheet.json.lock`, a `sheet.json.lock.<pid>.stale`
-or a `sheet.json.<pid>.tmp` file: delete it when no GTM run is writing.
+as it adds `state.json`. When a field handed to it is refused, the script writes nothing and GTM
+goes on with one Heads-up. While it writes, it holds `sheet.json.lock` beside the file and frees it
+after; a lock older than 30 seconds, or whose holder is gone (as seen from the same process
+namespace), is taken over. A run killed at the wrong moment can leave `sheet.json.lock`, a
+`sheet.json.lock.<pid>.stale` or a `sheet.json.<pid>.tmp` file: delete it when no GTM run is
+writing.
 
 The fields you give come from two moments. `/gtm:init` shows the kind, purpose and users the
 sheet lacks as rows of its guesses table and writes them on your OK; a value it holds stays.
 `/gtm:retro` adds the decisions and difficulties it finds to those the sheet holds, your
-corrections included, lists them in its report and writes those.
+corrections included, lists them in its report and writes each whole list, which replaces the
+stored one, at most 6 each.
 
 A program reading it:
 - treats the sheet as stale when it is older than `NOW.md`;
@@ -259,9 +261,9 @@ in your `language.human`, at most the characters given.
 | `plan.steps` | the state's steps, or null | the script |
 | `plan.milestone` | `{title (80), branches}`, `branches` 1 to 12 `{n (1 to 99), branch (60), title (60)}`; or null | the script |
 | `plan.stories` | `{done, total}`, whole numbers, `done` at most `total`; or null | the script |
-| `decisions` | 0 to 6 `{at, text, by}`: `at` a `YYYY-MM-DD` date not after today; text, 200; `by` `owner` or `gtm` | `/gtm:retro` |
+| `decisions` | 0 to 6 `{at, text, by}`: `at` the `YYYY-MM-DD` date of the ledger ruling it comes from, not after today; text, 200; `by` `owner` or `gtm` | `/gtm:retro` |
 | `cost` | `{tokens, seconds, dollars}`: the sums of this branch's progress lines, whole numbers or null; `dollars` null | the script |
-| `difficulties` | 0 to 6 `{k, text, src}`: texts, 20, 200 and 120 | `/gtm:retro` |
+| `difficulties` | 0 to 6 `{k, text, src}`: `k` a short tag such as `posture` (20), `text` (200), `src` the ledger line it comes from, as `ledger <date>` (120) | `/gtm:retro` |
 | `modules` | 0 to 8 modules as in the [card file](#card-file); `[]` in this version | the script |
 | `showcase` | null, or `{public, kicker (60), line (200), facts, principles, visuals}`: `public` true or false, 0 to 6 `facts` `[label (30), value (80)]`, 0 to 5 `principles` (120), 0 to 4 `visuals` `{frame, src, alt (120)}` with `frame` `phone`, `tablet`, `desktop` or `none` and `src` an image under `reports/` | `/gtm:ship`, on your approval |
 
