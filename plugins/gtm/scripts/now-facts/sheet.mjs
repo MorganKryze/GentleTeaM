@@ -1,6 +1,6 @@
 // now-facts, sheet: The project sheet and its showcase: sheet.v1 checked, its facts, --sheet, the
 // sheet written under the lock.
-import { statSync, lstatSync, existsSync, realpathSync, writeFileSync, renameSync, unlinkSync, openSync, closeSync } from 'node:fs'
+import { statSync, lstatSync, existsSync, realpathSync, writeFileSync, renameSync, unlinkSync, openSync, closeSync, fsyncSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { SAFE, git, root, now, stories, slug, facts, mine, next, out, nul, text, small, today, kind, linkedWhy, trackedWhy } from './core.mjs'
 import { Refused, refuse, at, BAD, txt, orNull, upTo, int, list, exact, quoted, moduleOf } from './checks.mjs'
@@ -185,7 +185,7 @@ export function held(stepping, given, file, no1, no3) {
   let fd = null, made = false
   try {
     fd = openSync(tmp, 'wx'); made = true
-    writeFileSync(fd, `${JSON.stringify(next, null, 2)}\n`); closeSync(fd); fd = null
+    writeFileSync(fd, `${JSON.stringify(next, null, 2)}\n`); fsyncSync(fd); closeSync(fd); fd = null
     renameSync(tmp, file)
   } catch {
     if (fd !== null) try { closeSync(fd) } catch {}
