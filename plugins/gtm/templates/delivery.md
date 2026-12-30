@@ -85,7 +85,9 @@ the fix touches, on the range since the review they answer; the whole task's ran
 for the final review, when one of those findings is category `security` or comes from the
 security or data reviewer. Its path: the task's, or the one the fix's own files from git read
 when heavier, never lighter (the final review's: `full`). A path that rose to `full` sends the
-reviewer the full path's mutation order, as `## Review paths` says.
+reviewer the full path's mutation order, as `## Review paths` says. Its words, as the workflow's:
+"this task is on the full review path, so no light path skip applies. Plant your mutations now,
+whatever the round, as your Mutations paragraph says, and return their count."
 
 ## Base moved before the final review
 Before deliver §4 dispatches the final reviewer, and before its second pass, run `git fetch

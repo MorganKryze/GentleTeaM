@@ -49,7 +49,7 @@ format character; the number after a text is its most characters.
   - `metrics`: `items`, 1 to 6 `{label (40), value (20), note (120 or null), gauge (0 to 1 or
     null), tone (null)}`.
   - `excerpt`: `file`, a regular file under the GTM root, at most 200 characters, each segment
-    `[A-Za-z0-9._-]` and none starting with `.`;
+    `[A-Za-z0-9._-]` and none starting with `.`, reached through no link;
     `where` (80); `head` (80 or null); `lines` (1 to 8, each 200) and `highlight` (200 or null),
     each copied verbatim from that file.
   - `list`: `items`, 1 to 8 `{k (40), v (120 or null)}`.
