@@ -6,6 +6,9 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- Ship appends no second `run · landing` line when it reruns on the same head, and names what the
+  card that comes back after a push offers (merge the PR or wait); deliver says a paused fix wave
+  is ship's only right after a `ci` line, with only `fix` lines between.
 - Docs: a card excerpt's file is reached through no link, as the script already checks; `run`
   lines carry a `paths` segment only since GTM 0.19; the hand route quotes the full path's
   mutation order in the workflow's own words.

@@ -43,6 +43,7 @@ Under a standing go (`git.push: standing`), first run and quote
   (`templates/now.md`), append `- <YYYY-MM-DD> · <slug> · run · landing: <class> at <short head>,
   nothing pushed` to the ledger, and say in one line that the landing holds until the next commit,
   for the human's own program to check and merge. No card.
+  A rerun on the same head appends no second line.
 - `landing` false, or an exit other than 0: the card below as always, with one Heads-up naming
   why (`why`, `file`, `proof`).
 
@@ -71,10 +72,10 @@ the commits since the last tag, grouped by type, in the project's voice (`guidel
 the same humanize pass runs on the notes, then with `stealth: on` §2b's command with `--pr <notes
 file>`, and the notes are shown to the human with the release go.
 
-After a push, watch the checks read-only; the card above comes back for the merge only when every
-check has ended green and none is red, a skipped or cancelled one read as `runner.md` says (`## On
-a CI red`). A CI red follows `## On a CI red`; under `git.push: standing`, so does a CI red the
-human reports on a landing.
+After a push, watch the checks read-only; the card above comes back for the merge (merge the PR /
+wait) only when every check has ended green and none is red, a skipped or cancelled one read as
+`runner.md` says (`## On a CI red`). A CI red follows `## On a CI red`; under `git.push:
+standing`, so does a CI red the human reports on a landing.
 
 **Showcase:** with `project.sheet` `on`, propose the project's showcase as
 `templates/showcase.md` says, after the go of a ship when the sheet holds none and no
