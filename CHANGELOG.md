@@ -7,11 +7,12 @@ versions follow [SemVer](https://semver.org/).
 
 ### Changed
 - The implementer's default model is Sonnet, measured on 8 tasks replayed blind: Sonnet writes
-  simple and medium tasks, and Opus writes a task the plan marks guarded, or a fix round that
-  touches a risky file or ground the security or data reviewer reads. With no `review cadence`
-  line every task is guarded, so Opus writes them all. With a Sonnet implementer row the reviewer
-  reads on Opus on every run, a deferred review included, since Sonnet reviewing Sonnet is not
-  measured. A project's own `implementer` row still wins; the raise applies to a `sonnet` row.
+  simple and medium tasks, and Opus writes a task whose planned files (its plan's Files, handed as
+  `planned`) hold a risky file or ground the security or data reviewer reads, or a fix round that
+  touches one; with no `planned` list, a guarded task writes on Opus. With a Sonnet implementer row
+  the reviewer reads on Opus on every run, a deferred review included, since Sonnet reviewing Sonnet
+  is not measured. A project's own `implementer` row still wins; the raise applies to a `sonnet`
+  row.
 - Ship appends no second `run · landing` line when it reruns on the same head, and names what the
   card that comes back after a push offers (merge the PR or wait); deliver says a paused fix wave
   is ship's only right after a `ci` line, with only `fix` lines between.

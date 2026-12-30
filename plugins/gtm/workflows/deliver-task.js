@@ -205,16 +205,22 @@ const specialists = (files, p) => (p === 'text' ? [] : p === 'code' ? (triggers[
 let path = 'none'
 const per = (files, c) => specialists(files, path).filter((r) => CADENCE[r] === c)
 const light = () => path === 'text' || path === 'code'
-// A Sonnet row writes on Opus on heavy work: a task the plan marks guarded (every task, with no
-// review cadence line), then in a fix round a risky file or one
+// A Sonnet row writes on Opus on heavy work: a task whose planned files (its plan's Files, as
+// `planned`) or, in a fix round, whose changed files and findings' files hold a risky file or one
 // a security or data reviewer reads (measured on 8 tasks replayed blind, 2026-12-30: Sonnet held on
 // simple and medium tasks). With a Sonnet implementer row, the reviewer reads on Opus on every run,
 // a deferred review and a rerun included, over its row and a light path's model: any of the task's
 // code may be Sonnet's, and Sonnet reviewing Sonnet is not measured.
 const SONNET = (m) => typeof m === 'string' && /^(?:sonnet|claude-sonnet-)/.test(m.trim())
 const SONNET_WRITES = SONNET((TEAM.implementer || {}).model)
+// With no file in `planned` the first write falls back to the plan's tier: guarded writes on Opus.
+// A path is read bare (backticks and a `Create:` or `Modify:` label dropped); one left absolute,
+// outside the repository, is heavy, as nothing can tell what it holds.
+const PLANNED = Array.isArray(A.planned) ? relative(A.planned.filter((f) => typeof f === 'string')
+  .map((f) => f.replace(/`/g, '').replace(/^\s*(?:create|modify|delete|test)\s*:\s*/i, '').trim()).filter(Boolean)) : []
+const weighty = (files) => files.some((f) => f.startsWith('/')) || risky(files) || ground(files).some((r) => r === SEC || r === DATA)
 function writer(files) {
-  const heavy = A.tier === 'guarded' || (files !== null && (risky(files) || ground(files).some((r) => r === SEC || r === DATA)))
+  const heavy = files !== null ? weighty(files) : PLANNED.length ? weighty(PLANNED) : A.tier === 'guarded'
   return SONNET_WRITES && heavy ? { model: 'opus' } : {}
 }
 const model = (role) => (role === 'reviewer' && SONNET_WRITES ? { model: 'opus' }

@@ -90,6 +90,9 @@ reviewer the full path's mutation order, as `## Review paths` says. Its words, a
 whatever the round, as your Mutations paragraph says, and return their count."
 
 ## The team arg
+`planned`: the task's Files paths from the plan (Create and Modify), repo-relative and bare, with no
+backticks or labels; the workflow picks the implementer's model on them (`templates/team.md`'s
+Roles note).
 `team` comes from the project's `<root>/team.md` Roles table, read again before each task: never
 the plugin's `templates/team.md`, an earlier run's args, a saved args file or a brief. Its one
 override is a `limits: lighter` ruling for this slug (deliver §1); any other ruling that sets a
