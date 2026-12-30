@@ -21,6 +21,8 @@ versions follow [SemVer](https://semver.org/).
   red gate stops with a card.
 
 ### Fixed
+- The run view shows a task's card (`<slug>-<kind>-t<n>`) only while that task waits: a card left
+  from task 1 no longer appears as task 2's when both wait on the same kind.
 - A new decision.v1.1 card whose option `message` equals another option's key, in any case, is
   refused: the owner typing `A` matched the first such option in order, not the one they meant.
   A card already waiting keeps the older rule, so it can still be answered.
