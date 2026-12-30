@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- The implementer's default model is Sonnet, measured on 8 tasks replayed blind: Sonnet writes
+  simple and medium tasks, and Opus writes a guarded task, or a fix round that touches a risky
+  file or ground the security or data reviewer reads. Once Sonnet wrote in a task, its reviewer
+  reads on Opus, since Sonnet reviewing Sonnet is not measured. A project's own `implementer` row
+  still wins; the Opus raise applies to a `sonnet` row.
 - Ship appends no second `run · landing` line when it reruns on the same head, and names what the
   card that comes back after a push offers (merge the PR or wait); deliver says a paused fix wave
   is ship's only right after a `ci` line, with only `fix` lines between.

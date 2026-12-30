@@ -54,6 +54,12 @@ result, captures only the screens the branch touched and compares them with the 
 most 30 tool calls. A screen it could not compare is a `minor`; a new route the test lacks is
 `important`.
 
+Each role runs on the model its row in your `team.md` names. The implementer's default row is
+Sonnet: it writes simple and medium tasks, and Opus writes a guarded task, or a fix that touches a
+risky file or ground the security or data reviewer reads. Once Sonnet wrote in a task, that task's
+reviewer reads on Opus. GTM checks the `team` it hands each task against your rows, and after each
+run checks that every agent answered from the model it was sent on.
+
 ## Which thinking methods does each role apply?
 
 Some roles apply a few thinking methods every time they run, called reflexes. Each method is one

@@ -376,6 +376,50 @@ const deliver = [
     ],
   },
   {
+    name: 'model split: a Sonnet row writes a plain task on Sonnet, and its reviewer reads on Opus',
+    args: { team: { implementer: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'medium' } } },
+    reply: implementer(['src/a.js'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus', effort: 'medium' })],
+  },
+  {
+    name: 'model split: a guarded task writes on Opus, and the reviewer keeps its row',
+    args: { tier: 'guarded', team: { implementer: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'medium' } } },
+    reply: implementer(['src/a.js'], () => ok),
+    returns: { status: 'CLEAN', head: 'h0', fixRounds: 0, reviewers: ['reviewer'], stats: {}, minors: [] },
+    dispatches: [implement('gtm:implementer', { model: 'opus', effort: 'low' }), reviewer('reviewer', { model: 'sonnet', effort: 'medium' })],
+  },
+  {
+    name: 'model split: a fix round on a risky file writes on Opus, and the reviewer stays on Opus once Sonnet wrote',
+    args: { risky: RISKY, team: { implementer: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'medium' } } },
+    reply: implementer(['plugins/gtm/workflows/x.js'], (d) => (d.label === 'reviewer' ? bad : ok), ['plugins/gtm/workflows/x.js']),
+    returns: { status: 'CLEAN', head: 'h1', fixRounds: 1, reviewers: ['reviewer'], stats: { reviewer: { critical: 0, important: 1, minor: 0 } }, minors: [] },
+    dispatches: [
+      implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus', effort: 'medium' }),
+      { agentType: 'gtm:implementer', label: 'fix · round 1', model: 'opus', effort: 'medium' }, reviewer('reviewer · round 1', { model: 'opus', effort: 'medium' }),
+    ],
+  },
+  {
+    name: 'model split: a fix whose finding sits on a security reviewer\'s ground writes on Opus',
+    args: { triggers: SEC, team: { implementer: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'medium' } } },
+    reply: implementer(['src/a.js'], (d) => (d.label === 'reviewer' ? { verdict: 'fix', findings: [{ ...badFinding, file: 'scripts/x.mjs' }], summary: 'fix' } : ok)),
+    returns: { status: 'CLEAN', head: 'h1', fixRounds: 1, reviewers: ['reviewer'], stats: { reviewer: { critical: 0, important: 1, minor: 0 } }, minors: [] },
+    dispatches: [
+      implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus', effort: 'medium' }),
+      { agentType: 'gtm:implementer', label: 'fix · round 1', model: 'opus', effort: 'medium' }, reviewer('reviewer · round 1', { model: 'opus', effort: 'medium' }),
+    ],
+  },
+  {
+    name: 'model split: a fix whose finding sits on a data reviewer\'s ground writes on Opus',
+    args: { triggers: { 'data-reviewer': ['^store/'] }, team: { implementer: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'medium' } } },
+    reply: implementer(['src/a.js'], (d) => (d.label === 'reviewer' ? { verdict: 'fix', findings: [{ ...badFinding, file: 'store/db.js' }], summary: 'fix' } : ok)),
+    returns: { status: 'CLEAN', head: 'h1', fixRounds: 1, reviewers: ['reviewer'], stats: { reviewer: { critical: 0, important: 1, minor: 0 } }, minors: [] },
+    dispatches: [
+      implement('gtm:implementer', { model: 'sonnet', effort: 'low' }), reviewer('reviewer', { model: 'opus', effort: 'medium' }),
+      { agentType: 'gtm:implementer', label: 'fix · round 1', model: 'opus', effort: 'medium' }, reviewer('reviewer · round 1', { model: 'opus', effort: 'medium' }),
+    ],
+  },
+  {
     name: 'default fix rounds: OPEN after 3, efforts raised from low up to high',
     args: { team: { implementer: { model: 'opus', effort: 'low' }, reviewer: { model: 'inherit', effort: 'medium' } } },
     reply: implementer(['src/a.js'], () => bad),
