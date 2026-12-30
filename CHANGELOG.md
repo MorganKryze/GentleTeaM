@@ -21,6 +21,8 @@ versions follow [SemVer](https://semver.org/).
   red gate stops with a card.
 
 ### Fixed
+- New tests pin a card excerpt's bounds: a path of 200 characters is read and one of 201 refused,
+  a file of 1 MiB is read and one byte more refused, and a FIFO is refused without blocking.
 - The run view never overwrites a `state.json` of yours: it replaces only a file holding an integer
   `v` and the `updated`, `slug`, `branch` and `phase` keys every state has, where any JSON object
   with an integer `v` was enough.
