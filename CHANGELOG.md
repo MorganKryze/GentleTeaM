@@ -27,6 +27,13 @@ versions follow [SemVer](https://semver.org/).
   red gate stops with a card.
 
 ### Fixed
+- A role's model in `team.md` reaches its dispatch again. A ruling that set the implementer to Opus
+  for three slugs of one project was carried into every later slug's `team` arg, so for a month
+  the project's `implementer | sonnet` row ran on Opus. `deliver` now reads `team` from the
+  project's `team.md` for each task, never from an earlier run's args or a saved file; a ruling
+  that sets a model or effort binds only the slugs it names. Two checks back it: `team-check.mjs`
+  refuses a role heavier than its row before the dispatch, and `role-split.mjs --models` reports
+  any agent that answered from another model than the one it was dispatched on.
 - New tests pin a card excerpt's bounds: a path of 200 characters is read and one of 201 refused,
   a file of 1 MiB is read and one byte more refused, and a FIFO is refused without blocking.
 - The run view never overwrites a `state.json` of yours: it replaces only a file holding an integer

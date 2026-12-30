@@ -89,6 +89,17 @@ reviewer the full path's mutation order, as `## Review paths` says. Its words, a
 "this task is on the full review path, so no light path skip applies. Plant your mutations now,
 whatever the round, as your Mutations paragraph says, and return their count."
 
+## The team arg
+`team` comes from the project's `<root>/team.md` Roles table, read again before each task: never
+the plugin's `templates/team.md`, an earlier run's args, a saved args file or a brief. Its one
+override is a `limits: lighter` ruling for this slug (deliver §1); any other ruling that sets a
+role's model or effort binds only the slugs its line names, and no other. Before each dispatch run
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/team-check.mjs <root>/team.md '<team JSON>'`: each `drift`
+line it prints (a role heavier than its row) goes back to the row before the dispatch, with one
+Heads-up; `team ?` dispatches with no `team` and one Heads-up. After each run, the measure runs
+`role-split.mjs --models "<folder>"` too: each `drift <role> asked <a> ran <r>` line is one
+Heads-up and one ledger `usage` line `model drift: <role> asked <a> ran <r>`.
+
 ## Base moved before the final review
 Before deliver §4 dispatches the final reviewer, and before its second pass, run `git fetch
 --quiet <remote>`, the remote of `<git.base>`'s upstream when it has one (a failed fetch: a
