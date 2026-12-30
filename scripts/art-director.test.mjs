@@ -37,7 +37,8 @@ if (tools !== 'WebFetch, WebSearch') errors.push(`art-director: tools are ${tool
 
 const team = readFileSync(join(plugin, 'templates/team.md'), 'utf8')
 for (const a of readdirSync(join(plugin, 'agents')).map((n) => n.replace(/\.md$/, ''))) {
-  if (!team.includes(`\n| ${a} | opus | `)) errors.push(`templates/team.md: no row for ${a}`)
+  // Every agent has a row; the implementer's default is Sonnet (raised to Opus on heavy work).
+  if (!team.includes(`\n| ${a} | ${a === 'implementer' ? 'sonnet' : 'opus'} | `)) errors.push(`templates/team.md: no row for ${a}`)
 }
 if (!/^- taste threshold: 7\/10 · why: /m.test(team)) errors.push('templates/team.md: no taste threshold line at 7/10')
 const gate = (w) => team.indexOf(`\n- ${w}`)

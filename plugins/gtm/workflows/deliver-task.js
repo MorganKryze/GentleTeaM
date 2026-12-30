@@ -205,7 +205,20 @@ const specialists = (files, p) => (p === 'text' ? [] : p === 'code' ? (triggers[
 let path = 'none'
 const per = (files, c) => specialists(files, path).filter((r) => CADENCE[r] === c)
 const light = () => path === 'text' || path === 'code'
-const model = (role) => (role === 'reviewer' && light() && PATHS[path].model ? { model: PATHS[path].model } : {})
+// A Sonnet row writes on Opus on heavy work: a task the plan marks guarded (every task, with no
+// review cadence line), then in a fix round a risky file or one
+// a security or data reviewer reads (measured on 8 tasks replayed blind, 2026-12-30: Sonnet held on
+// simple and medium tasks). With a Sonnet implementer row, the reviewer reads on Opus on every run,
+// a deferred review and a rerun included, over its row and a light path's model: any of the task's
+// code may be Sonnet's, and Sonnet reviewing Sonnet is not measured.
+const SONNET = (m) => typeof m === 'string' && /^(?:sonnet|claude-sonnet-)/.test(m.trim())
+const SONNET_WRITES = SONNET((TEAM.implementer || {}).model)
+function writer(files) {
+  const heavy = A.tier === 'guarded' || (files !== null && (risky(files) || ground(files).some((r) => r === SEC || r === DATA)))
+  return SONNET_WRITES && heavy ? { model: 'opus' } : {}
+}
+const model = (role) => (role === 'reviewer' && SONNET_WRITES ? { model: 'opus' }
+  : role === 'reviewer' && light() && PATHS[path].model ? { model: PATHS[path].model } : {})
 const MUTATE = '\nMutations: this task is on the full review path, so no light path skip applies. Plant your mutations now, whatever the round, as your Mutations paragraph says, and return their count.'
 const skipped = (res) => !(res.mutations?.planted > 0) && /mutations\s+skipped\s*:\s*light\s+path/i.test(String(res.summary || ''))
 // An important proof, form or doc finding off security and data ground starts no round: it joins
@@ -333,7 +346,7 @@ if (A.review !== undefined && (!['range', 'branch'].includes(A.review) || !A.bas
 }
 const got = A.review ? { head: A.head, files: A.files } : await attempt(
   `Implement this task on branch ${A.branch} (base ${A.base}).\nBrief (read it first): ${A.brief}\nReport file: ${A.report}\nReturn head = the commit after your work, files = repo-relative paths changed since ${A.base}.${WT}`,
-  as('implementer', { schema: IMPL, label: 'implement', phase: 'Implement' }),
+  as('implementer', { schema: IMPL, label: 'implement', phase: 'Implement', ...writer(null) }),
 )
 if (!got || got.status === 'BLOCKED') return done({ status: 'BLOCKED', impl: got })
 const impl = { ...got, files: relative(got.files) }
@@ -555,7 +568,7 @@ for (; round <= limit; round++) {
   for (const f of open) cause(round + 1, f)
   const fix = await attempt(
     `Fix these review findings on branch ${A.branch} (head ${head}), test-first, one commit per fix; append a fix section to ${A.report}.\nBrief: ${A.brief}\nFindings:\n${JSON.stringify(open, null, 2)}\nReturn head = the commit after your fixes, files = paths changed in the fixes.${WT}`,
-    as('implementer', { schema: IMPL, effort: raised(round + 1), label: `fix · round ${round + 1}`, phase: 'Fix' }),
+    as('implementer', { schema: IMPL, effort: raised(round + 1), label: `fix · round ${round + 1}`, phase: 'Fix', ...writer([...changed, ...relative(open.map(where).filter(Boolean))]) }),
   )
   if (!fix || fix.status === 'BLOCKED') return done({ status: 'BLOCKED', head, open: [...open, ...unreviewed], stats, minors, ...T })
   fix.files = relative(fix.files)

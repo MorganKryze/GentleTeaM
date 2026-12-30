@@ -6,6 +6,12 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- The implementer's default model is Sonnet, measured on 8 tasks replayed blind: Sonnet writes
+  simple and medium tasks, and Opus writes a task the plan marks guarded, or a fix round that
+  touches a risky file or ground the security or data reviewer reads. With no `review cadence`
+  line every task is guarded, so Opus writes them all. With a Sonnet implementer row the reviewer
+  reads on Opus on every run, a deferred review included, since Sonnet reviewing Sonnet is not
+  measured. A project's own `implementer` row still wins; the raise applies to a `sonnet` row.
 - Ship appends no second `run · landing` line when it reruns on the same head, and names what the
   card that comes back after a push offers (merge the PR or wait); deliver says a paused fix wave
   is ship's only right after a `ci` line, with only `fix` lines between.
@@ -27,6 +33,14 @@ versions follow [SemVer](https://semver.org/).
   red gate stops with a card.
 
 ### Fixed
+- A role's model in `team.md` reaches its dispatch again. A ruling that set the implementer to Opus
+  for three slugs of one project was carried into every later slug's `team` arg, so for a month
+  the project's `implementer | sonnet` row ran on Opus. `deliver` now reads `team` from the
+  project's `team.md` for each task, never from an earlier run's args or a saved file; a ruling
+  that sets a model or effort binds only the slugs it names. Two checks back it: `team-check.mjs`
+  refuses before the dispatch a role off its row (heavier, or lighter with no ruling of this slug)
+  or a dispatched role left out, and `role-split.mjs --models` reports any agent that answered
+  from another model than the one it was dispatched on.
 - New tests pin a card excerpt's bounds: a path of 200 characters is read and one of 201 refused,
   a file of 1 MiB is read and one byte more refused, and a FIFO is refused without blocking.
 - The run view never overwrites a `state.json` of yours: it replaces only a file holding an integer

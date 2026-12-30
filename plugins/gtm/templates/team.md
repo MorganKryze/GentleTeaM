@@ -26,6 +26,9 @@ up to `high`, or `xhigh` on risky work, never below its row. The final review's 
 the final reviewer's effort for its fix range, one level lower (`low` at least) when that range
 matches no trigger and no risky path. An effort off that ladder, such as `max`, is never changed.
 On a `text` or `code` review path (Gates), the reviewer takes that line's model, not its row's.
+A `sonnet` implementer writes on Opus on a task the plan marks guarded, and in a fix round on a
+risky file or one a security or data reviewer reads. With a `sonnet` implementer row, the reviewer
+reads on Opus on every run.
 
 | Role | Model | Effort | Why | Decided |
 | --- | --- | --- | --- | --- |
@@ -34,7 +37,7 @@ On a `text` or `code` review path (Gates), the reviewer takes that line's model,
 | designer | opus | medium | the critic catches what it misses | YYYY-MM-DD |
 | design-critic | opus | high | measured judgment gates every mockup page | YYYY-MM-DD |
 | architect | opus | high | a wrong plan costs every task after it | YYYY-MM-DD |
-| implementer | opus | low | the plan carries the thinking; reviews catch the rest | YYYY-MM-DD |
+| implementer | sonnet | low | the plan carries the thinking; Opus on heavy work, as the note says | YYYY-MM-DD |
 | reviewer | opus | medium | runs on every task | YYYY-MM-DD |
 | security-reviewer | opus | high | a miss is the costliest; `xhigh` on risky work | YYYY-MM-DD |
 | data-reviewer | opus | high | lost data cannot be undone | YYYY-MM-DD |

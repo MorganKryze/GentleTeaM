@@ -5,11 +5,14 @@
 // files only: a link, a missing file or an unknown shape prints `roles ?` and exits 1, with no
 // partial result. No dependencies.
 //
-// node role-split.mjs [--json] [--also <role>:<seconds>:<tokens>]... <run folder>...
+// node role-split.mjs [--json | --models] [--also <role>:<seconds>:<tokens>]... <run folder>...
 // An agent's tokens are its last turn's input context (input, cache creation and cache read),
 // which sum to the run's `subagent_tokens`; its seconds run from its first line to its last.
 // `--also` adds one dispatched agent (spec, plan, final review, fix wave). The text form lists
 // roles at 5% of the tokens or more, largest first; --json lists every role.
+// --models prints instead, per agent whose answers came from another model family than the one it
+// was dispatched on, `drift <role> asked <model> ran <model>`, or `models ok`: the check that a
+// role's model reached the run. An agent dispatched on no model, or `inherit`, is not checked.
 // Exit 0: split printed. Exit 1: unknown shape. Exit 2: usage.
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -18,6 +21,9 @@ const ROLE = /^(?:[a-z0-9-]{1,40}:)?[a-z0-9-]{1,40}$/
 const ENTRY = /^agent-([A-Za-z0-9]{1,64})\.(meta\.json|jsonl)$/
 const STAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/
 const count = (n) => Number.isSafeInteger(n) && n >= 0
+const MODEL = /^[A-Za-z0-9._-]{1,60}$/
+// A model's family: `opus`, `sonnet`, `haiku` or `fable` for an alias or a full id, else the word.
+const family = (m) => ['opus', 'sonnet', 'haiku', 'fable'].find((f) => m === f || m.startsWith(`claude-${f}-`)) || m
 
 class Shape extends Error {}
 const odd = (why) => { throw new Shape(why) }
@@ -50,7 +56,11 @@ function agent(dir, id) {
   const parts = [usage?.input_tokens, usage?.cache_creation_input_tokens, usage?.cache_read_input_tokens]
   if (!parts.every(count)) odd(`${name}: no token count`)
   const role = meta.agentType.replace(/^gtm:/, '')
-  return { role, seconds: Math.round((Date.parse(last) - Date.parse(first)) / 1000), tokens: parts.reduce((a, b) => a + b) }
+  // A context suffix such as `[1m]` is no model; a `<synthetic>` turn is no answer.
+  const bare = typeof meta.model === 'string' ? meta.model.replace(/\[[0-9a-z]{1,8}\]$/, '') : null
+  const asked = MODEL.test(String(bare)) ? bare : null
+  const ran = lines.find((l) => l?.type === 'assistant' && MODEL.test(String(l.message?.model)))?.message.model ?? null
+  return { role, asked, ran, seconds: Math.round((Date.parse(last) - Date.parse(first)) / 1000), tokens: parts.reduce((a, b) => a + b) }
 }
 
 function run(arg) {
@@ -71,11 +81,11 @@ function run(arg) {
 }
 
 const args = process.argv.slice(2)
-const asJson = args.includes('--json')
+const asJson = args.includes('--json'), models = args.includes('--models')
 const agents = []
 const dirs = []
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--json') continue
+  if (args[i] === '--json' || args[i] === '--models') continue
   if (args[i] === '--also') {
     const m = String(args[++i]).match(/^(.+):(\d+):(\d+)$/)
     if (!m || !ROLE.test(m[1])) stop(2, '--also takes <role>:<seconds>:<tokens>')
@@ -83,12 +93,18 @@ for (let i = 0; i < args.length; i++) {
   } else if (args[i].startsWith('--')) stop(2, 'unknown option')
   else dirs.push(args[i])
 }
-if (!dirs.length) stop(2, 'usage: role-split.mjs [--json] [--also <role>:<seconds>:<tokens>]... <run folder>...')
+if (!dirs.length) stop(2, 'usage: role-split.mjs [--json | --models] [--also <role>:<seconds>:<tokens>]... <run folder>...')
 try { for (const dir of dirs) agents.push(...run(dir)) } catch (e) {
   if (e instanceof Shape) stop(1, e.message)
   stop(1, 'the agent files could not be read')
 }
 
+if (models) {
+  const drift = agents.filter((a) => a.asked && a.asked !== 'inherit' && a.ran && family(a.asked) !== family(a.ran))
+    .map((a) => `drift ${a.role} asked ${a.asked} ran ${a.ran}`)
+  console.log(drift.length ? [...new Set(drift)].join('\n') : 'models ok')
+  process.exit(0)
+}
 const by = new Map()
 for (const a of agents) {
   const r = by.get(a.role) || { role: a.role, agents: 0, seconds: 0, tokens: 0 }

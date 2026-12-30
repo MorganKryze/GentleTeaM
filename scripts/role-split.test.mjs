@@ -16,6 +16,7 @@ const script = join(root, 'plugins/gtm/scripts/role-split.mjs')
 const SECRET = 'planted-secret-7f3a'
 const ROLE = '[a-z0-9-]+(?::[a-z0-9-]+)?'
 const TEXT = new RegExp(`^roles (?:\\?|${ROLE} \\d+%(?:, ${ROLE} \\d+%)*)$`)
+const MODELS = new RegExp(`^(?:models ok|drift ${ROLE} asked [A-Za-z0-9._-]+ ran [A-Za-z0-9._-]+(?:\\ndrift ${ROLE} asked [A-Za-z0-9._-]+ ran [A-Za-z0-9._-]+)*)$`)
 const errors = []
 
 function split(cwd, args) {
@@ -39,7 +40,7 @@ function check(name, got, expected) {
     errors.push(`${name}: expected exit ${expected.exit} "${expected.stdout}", got exit ${got.exit} "${out}"`)
   }
   if ((got.stdout + got.stderr).includes(SECRET)) errors.push(`${name}: the planted secret reached the output`)
-  if (got.exit === 0 && !(out.startsWith('{') ? numbersOnly(out) : TEXT.test(out))) errors.push(`${name}: output is not role names and numbers only`)
+  if (got.exit === 0 && !(out.startsWith('{') ? numbersOnly(out) : TEXT.test(out) || MODELS.test(out))) errors.push(`${name}: output is not role names and numbers only`)
   if (got.exit !== 0 && out !== 'roles ?') errors.push(`${name}: a failure printed more than "roles ?"`)
 }
 
