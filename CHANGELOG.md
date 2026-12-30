@@ -6,6 +6,9 @@ versions follow [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- Docs: a card excerpt's file is reached through no link, as the script already checks; `run`
+  lines carry a `paths` segment only since GTM 0.19; the hand route quotes the full path's
+  mutation order in the workflow's own words.
 - Docs: the project sheet's reference says a refused field (not the switch) writes nothing, that
   retro writes each list whole, and what a decision's `at` and a difficulty's `k` and `src` hold;
   the card template says a text of spaces only counts as empty.
