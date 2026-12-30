@@ -2850,6 +2850,84 @@
           "why": "unknown"
         }
       }
+    },
+    {
+      "patch": [
+        [
+          "modules.2.file",
+          "specs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "want": {
+        "exit": 1,
+        "facts": {
+          "written": false,
+          "field": "modules[2].file",
+          "why": "file"
+        }
+      }
+    },
+    {
+      "patch": [
+        [
+          "modules.2.file",
+          "specs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "want": {
+        "exit": 1,
+        "facts": {
+          "written": false,
+          "field": "modules[2].file",
+          "why": "shape"
+        }
+      }
+    },
+    {
+      "sizes": {
+        "specs/2026-10-15-where-am-i.md": 1048577
+      },
+      "want": {
+        "exit": 1,
+        "facts": {
+          "written": false,
+          "field": "modules[2].file",
+          "why": "file"
+        }
+      }
+    },
+    {
+      "sizes": {
+        "specs/2026-10-15-where-am-i.md": 1048576
+      },
+      "want": {
+        "exit": 0,
+        "facts": {
+          "written": true
+        },
+        "files": {
+          "reports/where-am-i/waiting.json": true
+        }
+      }
+    },
+    {
+      "fifos": [
+        "specs/pipe.md"
+      ],
+      "patch": [
+        [
+          "modules.2.file",
+          "specs/pipe.md"
+        ]
+      ],
+      "want": {
+        "exit": 1,
+        "facts": {
+          "written": false,
+          "field": "modules[2].file",
+          "why": "file"
+        }
+      }
     }
   ]
 }
